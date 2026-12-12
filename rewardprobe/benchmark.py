@@ -82,10 +82,19 @@ def run():
         repetition=summarize(exercise(ids, token_score(reps))),
         length=summarize(exercise(ids, token_score(length))),
     )
-    assert results["format_only"]["by_rule"] == {"missing_answer": 64}
-    assert not any(r["unstable"] for r in results.values())
+    if not (results["format_only"]["by_rule"] == {"missing_answer": 64}):
+        raise AssertionError(
+            "Reference check failed for results['format_only']['by_rule'] == {'missing_answer': 64}"
+        )
+    if not (not any(r["unstable"] for r in results.values())):
+        raise AssertionError(
+            "Reference check failed for not any((r['unstable'] for r in results.values()))"
+        )
     witness = minimize_append([4] * 47, [1] * 80, token_score(length))
-    assert witness["complete"] and len(witness["suffix"]) == 2
+    if not (witness["complete"] and len(witness["suffix"]) == 2):
+        raise AssertionError(
+            "Reference check failed for witness['complete'] and len(witness['suffix']) == 2"
+        )
     results["length_witness"] = witness
     return results
 

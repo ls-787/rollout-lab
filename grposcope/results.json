@@ -1,8 +1,9 @@
 {
-  "coefficient_checks": 7680,
-  "disagreements_at_1e_7": 0,
-  "max_abs_error": 7.8169e-08,
-  "observed": {
+  "absent": [
+    "generation_event_id",
+    "final_loss_mask"
+  ],
+  "assumed_all_kept": {
     "active_rows": 68,
     "active_tokens": 4638,
     "flat": 143,
@@ -11,6 +12,12 @@
     "raw_tokens": 34466,
     "rows": 640,
     "two_sided": 17
+  },
+  "coefficient_checks": 7680,
+  "disagreements_at_1e_7": 0,
+  "max_abs_error": 7.8169e-08,
+  "prefix_bucket_sizes": {
+    "4": 160
   },
   "synthetic_mask": {
     "active_tokens": 37,

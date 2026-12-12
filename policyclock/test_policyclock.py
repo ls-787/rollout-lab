@@ -150,3 +150,51 @@ class Replay(unittest.TestCase):
             redirect_stdout(io.StringIO()),
         ):
             self.assertEqual(main(["-", "--summary", "--max-age", "0"]), 1)
+
+
+class Backpressure(unittest.TestCase):
+    def test_gap_preserved(self):
+        rows = [item("a", 0, 10), item("b", 1, 2), item("c", 2, 4)]
+        r = run(*rows, capacity=1)
+        self.assertEqual([x["start"] for x in r["batches"]], [10, 12, 14])
+        self.assertEqual([x["dispatch_tick"] for x in r["decisions"]], [0, 10, 12])
+        self.assertEqual(r["summary"]["producer_delay_ticks"], 19)
+
+    def test_capacity_and_zero_duration(self):
+        data = [item(str(i), 0, 0) for i in range(7)]
+        r = replay(data, batch=2, train_ticks=3, capacity=2)
+        self.assertEqual([b["start"] for b in r["batches"]], [0, 3, 6])
+        self.assertEqual(r["summary"]["tail"], 1)
+        self.assertEqual(r["summary"]["peak_outstanding"], 2)
+
+    def test_invalid(self):
+        for c in (0, -1, True, 1, 1.0):
+            with self.assertRaises(ValueError):
+                replay([item("x", 0, 3)], batch=2, train_ticks=1, capacity=c)
+
+    def test_limit_does_not_bind(self):
+        rng = random.Random(381)
+        for threshold in (None, 2, 5):
+            data = [item(str(i), i // 2, i // 2 + rng.randrange(8)) for i in range(90)]
+            frozen = run(*data, threshold=threshold)
+            self.assertEqual(frozen, run(*data, capacity=len(data), threshold=threshold))
+
+    def test_recycling_on_drop(self):
+        data = [
+            item(f"id{i:03d}", i // 3, i // 3 + (12 if i % 5 == 2 else 2))
+            for i in range(103)
+        ]
+        for strategy in ["drop", "wait"]:
+            for cap in (3, 4, 9):
+                r = replay(
+                    data,
+                    batch=3,
+                    train_ticks=4,
+                    capacity=cap,
+                    strategy=strategy,
+                    threshold=2,
+                )
+                self.assertEqual(len({x["id"] for x in r["decisions"]}), len(data))
+                self.assertLessEqual(r["summary"]["peak_outstanding"], cap)
+                self.assertLess(r["summary"]["tail"], 3)
+                self.assertTrue(all(x["queue_ticks"] >= 0 for x in r["decisions"]))

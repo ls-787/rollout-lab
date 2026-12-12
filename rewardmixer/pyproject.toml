@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ls787-rewardmixer"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,7 +17,10 @@ Source = "https://github.com/ls-787/rollout-lab/tree/main/rewardmixer"
 Issues = "https://github.com/ls-787/rollout-lab/issues"
 
 [project.scripts]
-rewardmixer = "rewardmixer:main"
+rewardmixer = "rewardmixer:_entry"
 
 [tool.setuptools]
 py-modules = ["rewardmixer"]
+
+[tool.setuptools.data-files]
+"share/ls787/rewardmixer" = ["example*"]

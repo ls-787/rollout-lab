@@ -2,7 +2,7 @@
 
 Replay asynchronous rollout age and separate lag from broadcasts, generation and the finished queue.
 
-分解权重广播、采样与排队造成的版本滞后，比较等待和丢弃策略。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,14 +12,35 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python policyclock.py example.json --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "baseline.trained": 6,
+  "delayed_broadcast.trained": 4,
+  "delayed_broadcast.dropped": 2
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=policyclock'
-policyclock --help
+policyclock --demo
 ```
 
 ## A late group can strand another one
+
+The shipped six-group example measures training completion, elapsed input time and lost work separately.
+
+| Policy | Elapsed ticks | Barrier wait | Groups trained | Tokens trained | Dropped / tail |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Baseline | 17 | 0 | 6 | 105 | 0 / 0 |
+| Barrier | 19 | 8 | 6 | 105 | 0 / 0 |
+| Expire | 14 | 0 | 4 | 47 | 1 / 1 |
+| Delayed broadcast | 14 | 0 | 4 | 47 | 2 / 0 |
+
+Relative to the barrier, the delayed-broadcast run ends five ticks earlier and spends eight fewer ticks blocked. It also loses two groups worth 58 tokens.
 
 ```python
 import json
@@ -46,9 +67,9 @@ Use nonnegative integer ticks from a common origin. Each group has a unique stri
 
 The API `replay(groups, batch=..., train_ticks=..., **policy)` handles a single schedule. `age` equals synchronization lag plus generation lag plus queue lag in **updates**. Time spent in the queue is measured separately in ticks. `p95_age` uses nearest rank over trained groups only. `wait_ticks` counts otherwise runnable ticks lost to the barrier. The clock runs until the last input or training completion.
 
-`--max-age N` exits 1 if any policy trains no groups or exceeds N. Malformed data exits 2. Use `-` for stdin. The event queue takes O(n log n) time and O(n) space per policy. The simulator assumes frozen arrivals and one policy version per group. Split version-changing trajectories before using this model, or use live trainer metrics for those runs.
+`--max-age N` exits 1 if any policy trains no groups or exceeds N. Malformed data exits 2. Use `-` for stdin. The event queue takes O(n log n) time and O(n) space per policy. By default arrivals are frozen. Set `capacity` in a policy to bound running plus ready groups. It must fit a whole training batch. Treat the supplied send time as the earliest possible start and preserve the service duration. Release a slot on eviction or selection for training. Newly available slots can be used again in that tick. `producer_delay_ticks` sums dispatch delays across groups, so it can exceed elapsed time. `peak_outstanding` counts admitted groups before draining completions. The model assumes one policy version per group. Split version-changing trajectories before using this model, or use live trainer metrics for those runs.
 
-[Reproduce the eight-policy comparison with verl and SimPy](BENCHMARK.md).
+[Reproduce the 16-scenario comparison with verl and SimPy](BENCHMARK.md).
 
 ## Background and tests
 

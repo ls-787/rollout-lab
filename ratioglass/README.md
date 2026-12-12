@@ -2,7 +2,7 @@
 
 Compare rollout correction caps by effective sample size, retained support and changes in normalized weight.
 
-对比重要性权重裁剪与丢弃，找出满足有效样本量及覆盖要求的阈值。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,14 +12,36 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python ratioglass.py example.jsonl --mode sequence_truncate --caps 1 2 4 8
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "mode": "sequence_truncate",
+  "min_ess": 0.5,
+  "min_support": 0.9,
+  "selected_cap": 4.0
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=ratioglass'
-ratioglass --help
+ratioglass --demo
 ```
 
 ## Choose a cap from recorded probabilities
+
+One sequence carries 86.68% of the raw weight. The default target is at least 50% effective sample size and 90% support. The sequence-level sweep retains all seven eligible tokens.
+
+| Upper cap | ESS / 3 | Positive support | Total variation | Qualifies |
+| ---: | ---: | ---: | ---: | --- |
+| 1 | 75.30% | 3/3 | 0.3985 | yes |
+| 2 | 65.30% | 3/3 | 0.2289 | yes |
+| **4** | **51.65%** | **3/3** | **0.0879** | **yes** |
+| 8 | 43.55% | 3/3 | 0.0000 | no |
+
+Among feasible choices, 4 changes the normalized weights least. Smaller caps improve ESS further but redistribute more mass. A flat distribution would be a poor objective if the correction itself is important.
 
 ```python
 import json

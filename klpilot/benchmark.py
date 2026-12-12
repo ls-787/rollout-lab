@@ -71,6 +71,7 @@ def fixtures():
 
 
 def run(path):
+    direction_mismatches = 0
     compute, controller = reference(path)
     cfg = fixtures()
     ours = replay(cfg)
@@ -109,19 +110,23 @@ def run(path):
             ):
                 c.update(obs, case["n_steps"])
                 local = report["estimators"][kind][unit]
-                assert local["direction"] == int(obs > cfg["target"]) - int(
-                    obs < cfg["target"]
+                direction_mismatches += int(
+                    not local["direction"]
+                    == int(obs > cfg["target"]) - int(obs < cfg["target"])
                 )
                 max_path = max(max_path, abs(c.value - local["after"]))
                 steps += 1
-    assert max_val < 1e-5 and max_path < 1e-7
+    if not (max_val < 1e-5 and max_path < 1e-7):
+        raise AssertionError(
+            "Reference check failed for max_val < 1e-05 and max_path < 1e-07"
+        )
     s = ours["summary"]
     return dict(
         seed=501,
         batches=len(cfg["batches"]),
         contributions=checks,
         controller_steps=steps,
-        direction_mismatches=0,
+        direction_mismatches=direction_mismatches,
         estimate_tolerance=1e-5,
         coefficient_tolerance=1e-7,
         opposite=s["opposite_batches"],

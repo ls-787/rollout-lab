@@ -1,5 +1,6 @@
 """What happens to the reward signal if a stop marker disappears?"""
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -13,7 +14,7 @@ from grposcope import audit as coefficients
 from rolloutstitch import join, manifest, receipt
 
 
-def main():
+def scenario():
     rows = [
         dict(id="a0", ids=[7, 2, 0, 0], length=2),
         dict(id="a1", ids=[7, 8, 9, 0], length=3),
@@ -71,11 +72,30 @@ def main():
             one_sided=stats["statuses"]["one_sided"],
             recentered=stats["recentered_active_tokens"],
         )
-    assert output == {
+    if output != {
         "reference": dict(retained=7, active=5, one_sided=0, recentered=5),
         "candidate": dict(retained=4, active=2, one_sided=1, recentered=0),
-    }
-    print(json.dumps(output, indent=2))
+    }:
+        raise RuntimeError("unexpected replay")
+    return output
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--json", action="store_true")
+    args = p.parse_args()
+    output = scenario()
+    if args.json:
+        print(json.dumps(output, indent=2))
+        return
+    a, b = output["reference"], output["candidate"]
+    print("With handoff marker -> without handoff marker")
+    for label, key in [
+        ("Kept tokens", "retained"),
+        ("Nonzero advantage, original group mean", "active"),
+        ("Nonzero advantage, survivor mean", "recentered"),
+    ]:
+        print(f"{label:<39} {a[key]} -> {b[key]}")
 
 
 if __name__ == "__main__":

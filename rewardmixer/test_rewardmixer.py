@@ -120,3 +120,17 @@ class Mixer(unittest.TestCase):
         ):
             self.assertEqual(main(["-", "--check", "--summary"]), 1)
             self.assertEqual(json.loads(s.getvalue())["unscorable"], 1)
+
+
+class ChangeTypes(unittest.TestCase):
+    def test_tie_and_switch_are_disjoint(self):
+        tie = analyze(data((None, 4), (1, 4), (1, 3)))
+        self.assertEqual(tie["summary"]["tie_changes"], 1)
+        self.assertEqual(tie["summary"]["unique_switches"], 0)
+        self.assertEqual(tie["groups"][0]["change_type"], "tie_change")
+        switch = analyze(data((0, 5), (1, 2), (0, 2)) | {"weights": {"x": 2, "y": 1}})
+        self.assertEqual(switch["summary"]["unique_switches"], 1)
+        self.assertEqual(switch["summary"]["tie_changes"], 0)
+        self.assertEqual(switch["groups"][0]["change_type"], "unique_switch")
+        same = analyze(data((0, 0), (0, 0)))
+        self.assertEqual(same["groups"][0]["change_type"], "unchanged")

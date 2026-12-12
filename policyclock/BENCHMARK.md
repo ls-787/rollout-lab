@@ -17,11 +17,24 @@ Replay 600 synthetic groups on one fixed schedule. Every tenth group takes 18–
 
 On this schedule, broadcasting every third update makes dispatch stamps optimistic. Replacing the stamp with the published step restores a three-update age ceiling under the drop rule. It also trains on 54 fewer groups. Waiting is a barrier for unfinished prompts. The finished backlog can still age, especially on a frozen input schedule without backpressure. [Full results including token counts](results.json).
 
+## Releasing work only when there is space
+
+Repeat each rule with a limit of 18 groups across running and ready. Release a slot when training selects a group or the scheduler drops it. Treat the recorded send times as lower bounds and keep the same service durations. The threshold in every row below is 4 with a broadcast on every update.
+
+| Strategy | Capacity | Trained | Maximum age | Elapsed | Barrier wait | Delayed starts |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Drop | Unlimited | 456 | 3 | 566 | 0 | 0 |
+| Drop | 18 | 534 | 3 | 657 | 0 | 549 |
+| Wait | Unlimited | 600 | 74 | 1,070 | 360 | 0 |
+| Wait | 18 | 600 | 5 | 1,442 | 732 | 564 |
+
+Backpressure changes which prompts survive. With the drop rule, limiting outstanding work saves 78 groups at a cost of 91 ticks. With the wait rule, it cuts maximum age but slows the run. The limit is an experimental dispatcher around the two scheduling predicates. Real inference times may change as concurrency changes.
+
 ## Control
 
 The reference scheduler runs one tick at a time using SimPy. After checking the upstream file SHA-256, it parses and executes only two unchanged methods of [verl's V1 async dataloader](https://github.com/verl-project/verl/blob/bb7ae42ac4a935d43973ac60b1470db97e08dc49/verl/trainer/ppo/v1/streaming_dataloader.py#L1095-L1121), `_stale_terminal_keys` and `_has_enough_samples`, on a small state fixture. Both schedulers use FIFO with ID tie breaking. In the last scenario the fixture substitutes the published step for the prompt stamp. This is an experimental input convention.
 
-All eight scenarios agree on complete batch membership and timing, drops with timestamps, and each group's dispatch, ready and training ages. Policyclock jumps between events. The control executes both decisions on a separate clock. This tests the selected sampler decisions, not the end-to-end distributed trainer.
+All sixteen scenarios agree on complete batch membership and timing, drops with timestamps, and each group's dispatch, ready and training ages. Policyclock jumps between events. The control executes both decisions on a separate clock. This tests the selected sampler decisions, not the end-to-end distributed trainer.
 
 ```sh
 python -m venv .bench
@@ -35,4 +48,4 @@ Tested on Python 3.13. The source digest and method names are pinned in the benc
 
 ## 中文摘要
 
-同一批固定到达记录上，直接调用 verl 的两个调度判据，与事件驱动回放逐项比较。八种配置的批次、丢弃时刻及版本记录一致。每三次更新广播一次时，改用广播版本能压低最大滞后，也会减少可训练样本。固定到达模型没有模拟生产端背压。
+同一批固定到达记录上，直接调用 verl 的两个调度判据，与事件驱动回放逐项比较。八种配置的批次、丢弃时刻及版本记录一致。每三次更新广播一次时，改用广播版本能压低最大滞后，也会减少可训练样本。增加总在途与待训练容量为 18 的生产端背压后，同一丢弃策略多保留 78 组，代价是总耗时增加 91 个模拟时间单位。

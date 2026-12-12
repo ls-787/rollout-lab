@@ -117,8 +117,13 @@ def aggregate(
     amounts = [total / n if sequence else total for _, n, total, _ in rows]
     weights = [1 if sequence else n for _, n, _, _ in rows]
     denominator = sum(weights)
-    total = math.fsum(amounts)
-    current = total / denominator
+    # The denominator of every finite binary float is a power of two.
+    # Align once so removing a huge term cannot discard the residual.
+    ratios = [v.as_integer_ratio() for v in amounts]
+    scale = max(den for _, den in ratios)
+    units = [num * (scale // den) for num, den in ratios]
+    whole = sum(units)
+    current = (whole / scale) / denominator
 
     def direction(value: float) -> int:
         return (
@@ -130,10 +135,22 @@ def aggregate(
     sign = direction(current)
     pivotal = []
     if len(rows) > 1:
-        for (key, _, _, _), val, n in zip(rows, amounts, weights):
-            other = (total - val) / (denominator - n)
+        for (key, tokens, subtotal, clipped), part, n, amount in zip(
+            rows, units, weights, amounts
+        ):
+            other = ((whole - part) / scale) / (denominator - n)
             if direction(other) != sign:
-                pivotal.append(dict(id=key, without=other))
+                pivotal.append(
+                    dict(
+                        id=key,
+                        tokens=tokens,
+                        token_sum=subtotal,
+                        contribution=amount / denominator,
+                        capped=clipped,
+                        without=other,
+                        direction_without=direction(other),
+                    )
+                )
     return dict(current=current, direction=sign, pivotal=pivotal)
 
 
@@ -213,5 +230,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     return int(bool(a.check and r["summary"]["opposite_batches"][a.check]))
 
 
+def _entry() -> int:
+    """Run the sample from source or from the installed wheel, independent of cwd."""
+    import sys
+    from pathlib import Path
+
+    if sys.argv[1:] != ["--demo"]:
+        if sys.argv[1:] in (["--help"], ["-h"]):
+            print("Run the bundled example with klpilot --demo.")
+        return main()
+    samples = Path(__file__).resolve().parent
+    if (
+        not (samples / "example.json").is_file()
+        or not (samples / "pyproject.toml").is_file()
+    ):
+        from importlib.metadata import distribution
+
+        dist = distribution("ls787-klpilot")
+        suffix = "share/ls787/klpilot/example.json"
+        match = next((f for f in dist.files or [] if f.as_posix().endswith(suffix)), None)
+        if match is None:
+            raise SystemExit(
+                "Demo data unavailable. Install a wheel or use the source directory."
+            )
+        samples = Path(str(dist.locate_file(match))).parent
+    return main([str(samples / "example.json"), "--summary"])
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_entry())

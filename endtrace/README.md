@@ -2,7 +2,7 @@
 
 Compare token-level stop policies and recover training ranges from padded rollouts with tool spans.
 
-复核多结束符、填充和工具区间对停止边界与训练掩码的影响。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,11 +12,21 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python endtrace.py example.json --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "reference_train_tokens": 8,
+  "candidate_train_tokens": 3,
+  "changed_rows": 2
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=endtrace'
-endtrace --help
+endtrace --demo
 ```
 
 ## Inspect a change before rebuilding the dataset
@@ -32,6 +42,37 @@ assert result["rows"][2]["reference"]["train_ranges"] == [[0, 1], [2, 4]]
 ```
 
 The proposed policy forgets a second EOS ID and a handoff marker. Both answers now appear incomplete. With incomplete samples excluded, the example loses five training positions.
+
+### Where the stop occurs
+
+```text
+            offset 0        1         2         3       first excluded offset
+turn-1             7        0 EOS     0 PAD     0 PAD   2
+turn-2             5        8 start   9 stop    0 PAD   3
+turn-3             3        0 tool    4         2 EOS   4
+turn-4             3        3         3         3 cap   4
+```
+
+The unpadded length disambiguates the first row. The author mask disambiguates the third. The last row reaches its length limit and contributes zero positions under the reference rule.
+
+### Import generation settings
+
+Load the **effective** generation configuration after runtime overrides. For a Transformers model use `model.generation_config.to_dict()`. For a saved file use `json.loads(Path("generation_config.json").read_text())`. Pass the resolved response limit separately. The following uses the [pinned Qwen configuration](BENCHMARK.md).
+
+```python
+def import_settings(config, budget):
+    return dict(
+        pad=config["pad_token_id"],
+        reference=dict(eos=config["eos_token_id"], limit=budget, drop_incomplete=True),
+    )
+
+
+settings = import_settings({"eos_token_id": [151645, 151643], "pad_token_id": 151643}, 16)
+settings["rows"] = [dict(id="id-2", ids=[5, 151643, 151643], length=2)]
+assert audit(settings)["rows"][0]["reference"]["end"] == 2
+```
+
+Preserve any extra token stops in `stops`. A backend that strips the stop before returning IDs needs a separate finish record.
 
 ## Trace format
 

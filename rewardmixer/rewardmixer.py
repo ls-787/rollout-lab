@@ -110,7 +110,7 @@ def analyze(spec: Mapping[str, Any]) -> dict[str, Any]:
 
     results = []
     batch = []
-    unscorable = changed = singleton = 0
+    unscorable = changed = singleton = switches = 0
     missing = {name: 0 for name in w}
     for group, bucket in groups.items():
         valid = [
@@ -168,7 +168,10 @@ def analyze(spec: Mapping[str, Any]) -> dict[str, Any]:
             != choices["normalize_then_sum"]["winners"]
         )
         changed += int(flips)
-        results.append(dict(group=group, changed=flips, **choices))
+        unique = flips and all(len(mode["winners"]) == 1 for mode in choices.values())
+        switches += int(unique)
+        kind = "unique_switch" if unique else "tie_change" if flips else "unchanged"
+        results.append(dict(group=group, changed=flips, change_type=kind, **choices))
     it = iter(standard(batch))
     sign_changes = 0
     for res in results:
@@ -191,6 +194,8 @@ def analyze(spec: Mapping[str, Any]) -> dict[str, Any]:
             singleton_groups=singleton,
             missing=missing,
             winner_set_changes=changed,
+            unique_switches=switches,
+            tie_changes=changed - switches,
             advantage_sign_changes=sign_changes,
         ),
         groups=results,
@@ -221,5 +226,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     return int(args.check and bool(summary["winner_set_changes"] or summary["unscorable"]))
 
 
+def _entry() -> int:
+    """Run the sample from source or from the installed wheel, independent of cwd."""
+    import sys
+    from pathlib import Path
+
+    if sys.argv[1:] != ["--demo"]:
+        if sys.argv[1:] in (["--help"], ["-h"]):
+            print("Run the bundled example with rewardmixer --demo.")
+        return main()
+    samples = Path(__file__).resolve().parent
+    if (
+        not (samples / "example.json").is_file()
+        or not (samples / "pyproject.toml").is_file()
+    ):
+        from importlib.metadata import distribution
+
+        dist = distribution("ls787-rewardmixer")
+        suffix = "share/ls787/rewardmixer/example.json"
+        match = next((f for f in dist.files or [] if f.as_posix().endswith(suffix)), None)
+        if match is None:
+            raise SystemExit(
+                "Demo data unavailable. Install a wheel or use the source directory."
+            )
+        samples = Path(str(dist.locate_file(match))).parent
+    return main([str(samples / "example.json"), "--summary"])
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_entry())

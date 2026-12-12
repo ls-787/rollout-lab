@@ -1,0 +1,14 @@
+[
+  {
+    "id": "missing-answer",
+    "base": "<think>ok</think>7",
+    "rules": [
+      {
+        "name": "remove-answer",
+        "op": "cut",
+        "value": 17,
+        "expect": "lower"
+      }
+    ]
+  }
+]

@@ -2,7 +2,7 @@
 
 Test text and token rewards under controlled edits, catch batch dependence and shrink failing suffixes.
 
-用可控变体测试奖励函数，检测批次依赖并缩减失败样例。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,12 +12,33 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python rewardprobe.py check example.json example-scores.jsonl
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "cases": 1,
+  "checks": 3,
+  "violations": 0
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=rewardprobe'
-rewardprobe --help
+rewardprobe --demo
 ```
+
+## Reproduce a failure first
+
+A format-only scorer gives 1 to both `<think>ok</think>7` and `<think>ok</think>`. Removing just the final **7** loses the entire answer. One character is the smallest possible nonempty deletion. The first command below exits 1. The second consumes scores gated on a nonempty answer and exits 0.
+
+```sh
+python rewardprobe.py check example-format.json example-format.jsonl
+python rewardprobe.py check example-format.json example-suffix.jsonl
+```
+
+These small score files illustrate the two contracts. A suffix of **8** would still pass the presence check. Evaluate answer correctness separately. [Real TRL scorer and 64 controlled deletions](BENCHMARK.md).
 
 ## Define the behavior a task needs
 

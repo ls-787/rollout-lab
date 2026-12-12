@@ -73,7 +73,7 @@ class Sample:
 
 
 def coefficients(
-    rows: Sequence[Sample], scale: str, batch_sd: float
+    rows: Sequence[Sample], scale: str, batch_sd: float, epsilon: float = 1e-4
 ) -> tuple[Optional[float], list[float]]:
     values = [r.reward for r in rows if r.reward is not None]
     if not values:
@@ -81,9 +81,9 @@ def coefficients(
     center = statistics.mean(values)
     divisor = 1.0
     if scale == "group":
-        divisor = (statistics.stdev(values) if len(values) > 1 else 0.0) + 1e-4
+        divisor = (statistics.stdev(values) if len(values) > 1 else 0.0) + epsilon
     elif scale == "batch":
-        divisor = batch_sd + 1e-4
+        divisor = batch_sd + epsilon
     return center, [
         0.0 if row.reward is None else (row.reward - center) / divisor for row in rows
     ]
@@ -97,12 +97,15 @@ def audit(
     drop_truncated: bool = True,
     atol: float = 1e-7,
     denominator: Optional[int] = None,
+    epsilon: float = 1e-4,
 ) -> dict[str, Any]:
     """Audit one batch. A group ID names one generation event, even for repeated prompts."""
     if count(size, "size") < 2 or scale not in ("group", "batch", "none"):
         raise ValueError("size must be >= 2 and scale must be group, batch or none")
     if type(drop_truncated) is not bool or number(atol, "atol") < 0:
         raise ValueError("invalid truncation policy or tolerance")
+    if number(epsilon, "epsilon") < 1e-100:
+        raise ValueError("epsilon must be at least 1e-100")
     if denominator is not None:
         count(denominator, "denominator", 10**18)
     groups: dict[str, list[Sample]] = defaultdict(list)
@@ -143,8 +146,8 @@ def audit(
         positive = negative = 0
         survivors = [r for r in rows if kept(r)]
         valid = [r.reward for r in rows if r.reward is not None]
-        baseline, coeff = coefficients(rows, scale, spread)
-        after, alt = coefficients(survivors, scale, survivor_spread)
+        baseline, coeff = coefficients(rows, scale, spread, epsilon)
+        after, alt = coefficients(survivors, scale, survivor_spread, epsilon)
         by_id = dict(zip([r.id for r in survivors], alt))
         entries = []
         for r, a in zip(rows, coeff):
@@ -181,6 +184,10 @@ def audit(
                 dict(
                     id=r.id,
                     reward=r.reward,
+                    tokens=r.tokens,
+                    truncated=r.truncated,
+                    before_truncation_policy=r.kept,
+                    logged=r.logged,
                     retained=k,
                     advantage=a,
                     recentered=b,
@@ -225,6 +232,7 @@ def audit(
     return dict(
         scale=scale,
         drop_truncated=drop_truncated,
+        epsilon=epsilon,
         atol=atol,
         summary=dict(
             groups=len(groups),
@@ -257,6 +265,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     p.add_argument("--size", type=int, required=True, help="generations per prompt event")
     p.add_argument("--scale", default="group", choices=["none", "group", "batch"])
     p.add_argument("--keep-truncated", action="store_true")
+    p.add_argument(
+        "--epsilon",
+        type=float,
+        default=1e-4,
+        help="positive offset after the standard deviation",
+    )
     p.add_argument("--atol", type=float, default=1e-7)
     p.add_argument("--denominator", type=int, help="reported active mask count")
     p.add_argument("--summary", action="store_true")
@@ -272,6 +286,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             drop_truncated=not args.keep_truncated,
             size=args.size,
             atol=args.atol,
+            epsilon=args.epsilon,
             denominator=args.denominator,
         )
         if args.path == "-":
@@ -293,5 +308,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
 
+def _entry() -> int:
+    """Run the sample from source or from the installed wheel, independent of cwd."""
+    import sys
+    from pathlib import Path
+
+    if sys.argv[1:] != ["--demo"]:
+        if sys.argv[1:] in (["--help"], ["-h"]):
+            print("Run the bundled example with grposcope --demo.")
+        return main()
+    samples = Path(__file__).resolve().parent
+    if (
+        not (samples / "example.jsonl").is_file()
+        or not (samples / "pyproject.toml").is_file()
+    ):
+        from importlib.metadata import distribution
+
+        dist = distribution("ls787-grposcope")
+        suffix = "share/ls787/grposcope/example.jsonl"
+        match = next((f for f in dist.files or [] if f.as_posix().endswith(suffix)), None)
+        if match is None:
+            raise SystemExit(
+                "Demo data unavailable. Install a wheel or use the source directory."
+            )
+        samples = Path(str(dist.locate_file(match))).parent
+    return main([str(samples / "example.jsonl"), "--size", "2", "--summary"])
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_entry())

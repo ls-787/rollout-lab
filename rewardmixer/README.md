@@ -2,7 +2,7 @@
 
 Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations.
 
-求出各候选回答可排第一的权重区间，检查归一化顺序与评分缺失造成的变化。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,11 +12,22 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python rewardmixer.py example.json --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "groups": 2,
+  "unique_switches": 0,
+  "tie_changes": 1,
+  "advantage_sign_changes": 2
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=rewardmixer'
-rewardmixer --help
+rewardmixer --demo
 ```
 
 ## A weight range for every answer
@@ -34,6 +45,14 @@ assert report["summary"]["winner_set_changes"] == 1
 ```
 
 Answer **b** trails **a** by three quality points and gains one format point. With a raw sum it must receive at least three times the format weight to catch up. Standardizing the components first shifts that boundary close to one. The second group shows a missing score competing with a constant component.
+
+| Group p, format weight | Sum then normalize | Normalize then sum |
+| --- | --- | --- |
+| 0 to just below 1.00011546 | a | a |
+| Between roughly 1.00011546 and 3 | a | b |
+| Above 3 through 5 | b | b |
+
+At each exact crossover the corresponding column ties. The table rounds the first boundary. Read the unrounded intervals for a decision near a boundary. At the bundled weight 1, group q goes from b alone to a tie between a and b. Its missing format rating contributes zero. Normalization makes the available constant format scores zero as well. `unique_switches` counts changes between two different sole winners. `tie_changes` counts all other changes to the winning set.
 
 ## Use your own ratings
 

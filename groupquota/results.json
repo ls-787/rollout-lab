@@ -24,6 +24,62 @@
     }
   },
   "probabilities_checked": 144,
+  "rolling": {
+    "prefix_reconstruction": {
+      "at_cap_hits": 19,
+      "confidence": 0.9,
+      "coverage": 0.947368,
+      "hits": 18,
+      "horizon": 10,
+      "issued": 19,
+      "mean_budget": 5.263158,
+      "target": 1,
+      "window": 12,
+      "windows": 19,
+      "without_budget": 0
+    },
+    "synthetic_change": {
+      "after": {
+        "at_cap_hits": 40,
+        "confidence": 0.9,
+        "coverage": 0.975,
+        "hits": 39,
+        "horizon": 20,
+        "issued": 40,
+        "mean_budget": 15.875,
+        "target": 6,
+        "window": 40,
+        "windows": 40,
+        "without_budget": 0
+      },
+      "before": {
+        "at_cap_hits": 40,
+        "confidence": 0.9,
+        "coverage": 1.0,
+        "hits": 40,
+        "horizon": 20,
+        "issued": 40,
+        "mean_budget": 3.0,
+        "target": 6,
+        "window": 40,
+        "windows": 40,
+        "without_budget": 0
+      },
+      "transition": {
+        "at_cap_hits": 40,
+        "confidence": 0.9,
+        "coverage": 0.225,
+        "hits": 9,
+        "horizon": 20,
+        "issued": 40,
+        "mean_budget": 6.25,
+        "target": 6,
+        "window": 40,
+        "windows": 40,
+        "without_budget": 0
+      }
+    }
+  },
   "round_counts": {
     "0": 23,
     "1": 17

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ls787-grposcope"
-version = "0.1.0"
+version = "0.2.0"
 description = "Trace group-relative reward signal through tool masks, truncated completions and missing scores."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,7 +17,10 @@ Source = "https://github.com/ls-787/rollout-lab/tree/main/grposcope"
 Issues = "https://github.com/ls-787/rollout-lab/issues"
 
 [project.scripts]
-grposcope = "grposcope:main"
+grposcope = "grposcope:_entry"
 
 [tool.setuptools]
 py-modules = ["grposcope"]
+
+[tool.setuptools.data-files]
+"share/ls787/grposcope" = ["example*"]

@@ -19,6 +19,7 @@ CONFIGS = {
 
 
 def run():
+    transformers_disagreements = 0
     rng = random.Random(881)
     results = {}
     for name, (eos, pad) in CONFIGS.items():
@@ -58,8 +59,10 @@ def run():
             expected = classify(i, n)
             false_pad += int(expected[0] != "stop" and classify(i, width)[0] == "stop")
             row = rec["reference"]
-            assert (row["reason"], row["end"]) == expected
-            assert row["train_tokens"] == (expected[1] if expected[0] == "stop" else 0)
+            transformers_disagreements += int(not (row["reason"], row["end"]) == expected)
+            transformers_disagreements += int(
+                not row["train_tokens"] == (expected[1] if expected[0] == "stop" else 0)
+            )
             diffs += int(row["reason"] != rec["candidate"]["reason"])
         results[name] = dict(
             rows=len(rows),
@@ -67,7 +70,9 @@ def run():
             changed_reason_with_single_eos=diffs,
             **report["summary"],
         )
-    return dict(by_config=results, transformers_disagreements=0, seed=881)
+    return dict(
+        by_config=results, transformers_disagreements=transformers_disagreements, seed=881
+    )
 
 
 def main():

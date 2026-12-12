@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ls787-returnpath"
-version = "0.1.0"
+version = "0.2.0"
 description = "Reconstruct GAE across tool observations and trace sign reversals caused by timeout handling or discount clocks."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,7 +17,10 @@ Source = "https://github.com/ls-787/rollout-lab/tree/main/returnpath"
 Issues = "https://github.com/ls-787/rollout-lab/issues"
 
 [project.scripts]
-returnpath = "returnpath:main"
+returnpath = "returnpath:_entry"
 
 [tool.setuptools]
 py-modules = ["returnpath"]
+
+[tool.setuptools.data-files]
+"share/ls787/returnpath" = ["example*"]

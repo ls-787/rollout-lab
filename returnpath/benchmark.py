@@ -65,6 +65,7 @@ def rl_control(ep, gamma, lam, clock):
 
 
 def run(path):
+    mismatches = 0
     baseline = load_verl(path)
     rng = random.Random(4213)
     gamma = 0.9375
@@ -95,6 +96,16 @@ def run(path):
         for e, rep in zip(episodes, output["episodes"], strict=True):
             adv, targets = rl_control(e, gamma, lam, clock)
             for field, ref in (("advantage", adv), ("target", targets)):
+                mismatches += int(
+                    (
+                        ~torch.isclose(
+                            tensor([r[field] for r in rep["actions"]]),
+                            ref,
+                            atol=1e-11,
+                            rtol=0,
+                        )
+                    ).sum()
+                )
                 torch.testing.assert_close(
                     tensor([r[field] for r in rep["actions"]]), ref, rtol=0, atol=1e-11
                 )
@@ -111,6 +122,11 @@ def run(path):
     torch.testing.assert_close(
         returns[m.bool()].reshape(-1, 1), expected, atol=1e-11, rtol=0
     )
+    mismatches += int(
+        (
+            ~torch.isclose(returns[m.bool()].reshape(-1, 1), expected, atol=1e-11, rtol=0)
+        ).sum()
+    )
     summary = actions["summary"]
     summary["max_bootstrap_effect"] = round(summary["max_bootstrap_effect"], 8)
     return dict(
@@ -119,7 +135,7 @@ def run(path):
         torchrl_action_checks=rl,
         verl_return_checks=len(expected),
         atol=1e-11,
-        disagreements=0,
+        disagreements=mismatches,
     )
 
 

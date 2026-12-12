@@ -25,7 +25,12 @@ def methods(path, sha256, cls, targets):
     functions = [
         n for n in owner.body if isinstance(n, ast.FunctionDef) and n.name in targets
     ]
-    assert len(functions) == len(targets) and all(not n.decorator_list for n in functions)
+    if not (
+        len(functions) == len(targets) and all(not n.decorator_list for n in functions)
+    ):
+        raise AssertionError(
+            "Reference check failed for len(functions) == len(targets) and all((not n.decorator_list for n in functions))"
+        )
     scope = {}
     exec(compile(ast.Module(body=functions, type_ignores=[]), str(path), "exec"), scope)
     return [scope[name] for name in targets]
@@ -40,7 +45,10 @@ def simulate(rows, config, evict, enough):
     times = {}
     versions = {}
     ready = {}
-    ordered = sorted(rows, key=lambda r: (r["ready"], r["id"]))
+    requests = sorted(rows, key=lambda r: (r["sent"], r["id"]))
+    capacity = config.get("capacity") or len(rows)
+    finish = {}
+    sent = {}
     state = SimpleNamespace(
         max_off_policy_threshold=config["threshold"],
         max_off_policy_strategy=config["strategy"],
@@ -59,18 +67,28 @@ def simulate(rows, config, evict, enough):
             if now == busy:
                 busy = None
                 version += 1
-            for r in ordered:
-                uid = r["id"]
-                if r["sent"] == now:
-                    versions[uid] = version
-                    stamps[uid] = (
-                        version if config["clock"] == "dispatch" else version // sync * sync
+
+            def dispatch(tick, current):
+                while (
+                    requests
+                    and requests[0]["sent"] <= tick
+                    and len(finish) + len(ready) < capacity
+                ):
+                    row = requests.pop(0)
+                    key = row["id"]
+                    versions[key] = current
+                    stamps[key] = (
+                        current if config["clock"] == "dispatch" else current // sync * sync
                     )
-                    state.running_keys["train"].add(uid)
-                if r["ready"] == now:
-                    state.running_keys["train"].remove(uid)
-                    ready[uid] = r
-                    times[uid] = version
+                    state.running_keys["train"].add(key)
+                    finish[key] = tick + row["ready"] - row["sent"]
+                    sent[key] = tick
+
+            dispatch(now, version)
+            for uid in sorted(k for k, t in finish.items() if t == now):
+                state.running_keys["train"].remove(uid)
+                ready[uid] = finish.pop(uid)
+                times[uid] = version
             state.finished_keys["train"] = set(ready)
             for uid in evict(state, version, "train"):
                 del ready[uid]
@@ -81,16 +99,19 @@ def simulate(rows, config, evict, enough):
                     del ready[uid]
                 busy = now + 7
                 train.append(dict(start=now, end=busy, step=version, ids=ids))
-            if busy is None and now >= ordered[-1]["ready"]:
+            # Every service time in this control is strictly positive.
+            dispatch(now, version)
+            if busy is None and not requests and not finish:
                 break
             yield env.timeout(1)
 
     env.process(scheduler())
     env.run()
-    return train, lost, versions, times
+    return train, lost, versions, times, sent
 
 
 def run(path):
+    decision_mismatches = 0
     funcs = methods(
         path,
         DIGEST,
@@ -106,7 +127,7 @@ def run(path):
             dict(id=f"g{i:03d}", sent=start, ready=start + length, tokens=length * 32)
         )
     results = []
-    for strategy, threshold, clock, sync in [
+    policies = [
         ("drop", None, "dispatch", 1),
         ("drop", 1, "dispatch", 1),
         ("drop", 2, "dispatch", 1),
@@ -115,27 +136,45 @@ def run(path):
         ("wait", 4, "dispatch", 1),
         ("drop", 4, "dispatch", 3),
         ("drop", 4, "published", 3),
+    ]
+    for strategy, threshold, clock, sync, capacity in [
+        (*p, c) for c in (None, 18) for p in policies
     ]:
-        cfg = dict(strategy=strategy, threshold=threshold, clock=clock, sync_every=sync)
+        cfg = dict(
+            strategy=strategy,
+            threshold=threshold,
+            clock=clock,
+            sync_every=sync,
+            capacity=capacity,
+        )
         out = replay(rows, batch=6, train_ticks=7, **cfg)
-        batches, lost, versions, times = simulate(rows, cfg, *funcs)
-        assert batches == out["batches"]
-        assert lost == {
-            v["id"]: v["tick"] for v in out["decisions"] if v["status"] == "dropped"
-        }
+        batches, lost, versions, times, sent = simulate(rows, cfg, *funcs)
+        decision_mismatches += int(not batches == out["batches"])
+        decision_mismatches += int(
+            not lost
+            == {v["id"]: v["tick"] for v in out["decisions"] if v["status"] == "dropped"}
+        )
         for item in out["decisions"]:
             uid = item["id"]
-            assert (
-                item["dispatch_step"] == versions[uid] and item["ready_step"] == times[uid]
+            decision_mismatches += int(
+                not (
+                    item["dispatch_step"] == versions[uid]
+                    and item["ready_step"] == times[uid]
+                    and item["dispatch_tick"] == sent[uid]
+                )
             )
-            assert item["age"] == item["step"] - versions[uid] // sync * sync
+            decision_mismatches += int(
+                not item["age"] == item["step"] - versions[uid] // sync * sync
+            )
         results.append(dict(**cfg, **out["summary"]))
+    if decision_mismatches:
+        raise ValueError(f"{decision_mismatches} schedule disagreements")
     return dict(
         rows=len(rows),
         seed=318,
         reference_sha256=DIGEST,
         scenarios=results,
-        decision_mismatches=0,
+        decision_mismatches=decision_mismatches,
     )
 
 

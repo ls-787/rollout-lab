@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import numpy as np
 from scipy.stats import betabinom, binom
 
-from groupquota import analyze
+from groupquota import analyze, backtest
 
 REV = "a5355e377d1e1c9bb2eda85ba6f6cbc065206725"
 DIGEST = "676585a4ad5e62b304b511fc8e17bf1566f16d5f21b8a078999953b196431521"
@@ -52,12 +52,21 @@ def load_steps(folder: Path, fetch: bool):
         raise ValueError("trace content does not match the published sample")
     for i, file in zip(range(0, 200, 5), files, strict=True):
         data = pq.read_table(file).to_pylist()
-        assert len(data) == 16 and all(r["step"] == i for r in data)
-        for j in range(0, len(data), 4):
-            prefixes = [json.loads(r["messages"])[:2] for r in data[j : j + 4]]
-            assert all(x == prefixes[0] for x in prefixes)
-            assert [msg["role"] for msg in prefixes[0]] == ["system", "user"]
-        yield i, data
+        if not (len(data) == 16 and all(r["step"] == i for r in data)):
+            raise AssertionError(
+                "Reference check failed for len(data) == 16 and all((r['step'] == i for r in data))"
+            )
+        # Treat one exact opening prefix per step as a provisional prompt event.
+        buckets = {}
+        for row in data:
+            prefix = json.loads(row["messages"])[:2]
+            if [x["role"] for x in prefix] != ["system", "user"]:
+                raise ValueError("unexpected prompt prefix")
+            key = json.dumps(prefix, sort_keys=True)
+            buckets.setdefault(key, []).append(row["reward"])
+        if len({len(group) for group in buckets.values()}) != 1:
+            raise ValueError("inconsistent prompt counts")
+        yield i, list(buckets.values())
 
 
 def methods(path, sha256, cls, targets):
@@ -70,7 +79,12 @@ def methods(path, sha256, cls, targets):
     functions = [
         n for n in owner.body if isinstance(n, ast.FunctionDef) and n.name in targets
     ]
-    assert len(functions) == len(targets) and all(not n.decorator_list for n in functions)
+    if not (
+        len(functions) == len(targets) and all(not n.decorator_list for n in functions)
+    ):
+        raise AssertionError(
+            "Reference check failed for len(functions) == len(targets) and all((not n.decorator_list for n in functions))"
+        )
     scope = {"Counter": Counter, "defaultdict": defaultdict, "np": np}
     exec(compile(ast.Module(body=functions, type_ignores=[]), str(path), "exec"), scope)
     return [scope[name] for name in targets]
@@ -89,7 +103,10 @@ def filtered(method, history):
     uids = {k[:2] for k in trajectories}
 
     def read(keys, partition_id, select_fields):
-        assert partition_id == "train" and select_fields == ["extra_fields"]
+        if not (partition_id == "train" and select_fields == ["extra_fields"]):
+            raise AssertionError(
+                "Reference check failed for partition_id == 'train' and select_fields == ['extra_fields']"
+            )
         return {
             "extra_fields": [
                 {"reward_extra_info": {"score": trajectories[k]}} for k in keys
@@ -110,31 +127,67 @@ def filtered(method, history):
     return method(task, "train")[0]
 
 
+def rolling(counts, width):
+    import random
+
+    def summarize(result):
+        return {
+            k: round(v, 6) if type(v) is float else v
+            for k, v in result.items()
+            if k != "forecasts"
+        }
+
+    data = backtest(counts, batch=width, window=12, target=1, rounds=10, confidence=0.9)
+    # Intentional change in score discrimination. Every group always has
+    # two binary returns [0, hit]. A constant pair fails the DAPO filter.
+    rng = random.Random(134)
+    sims = []
+    for rate, n in [(0.45, 160), (0.08, 160)]:
+        sims.extend(sum(rng.random() < rate for _ in range(8)) for _ in range(n))
+    results = {}
+    # Each period has 40 forecasts. Windows within a period overlap.
+    for key, origin in [("before", 80), ("transition", 160), ("after", 240)]:
+        subset = sims[origin - 40 : origin + 40 + 20 - 1]
+        result = backtest(subset, window=40, rounds=20, batch=8, target=6, confidence=0.9)
+        results[key] = summarize(result)
+    return dict(prefix_reconstruction=summarize(data), synthetic_change=results)
+
+
 def run(steps, source):
     (f,) = methods(source, UPSTREAM, "StreamingDataloader", ["_dapo_filtered_keys"])
-    history = []
-    for _i, data in steps:
-        scores = [r["reward"] for r in data]
-        history.append([scores[j : j + 4] for j in range(0, 16, 4)])
+    history = [buckets for _, buckets in steps]
+    width = len(history[0])
+    total = sum(map(len, history))
     rejected = filtered(f, history)
-    assert rejected == {
-        (i, j)
-        for i, rows in enumerate(history)
-        for j, x in enumerate(rows)
-        if min(x) == max(x)
-    }
-    counts = [sum((i, j) not in rejected for j in range(4)) for i in range(len(history))]
-    assert set(counts) == {0, 1}
+    if not (
+        rejected
+        == {
+            (i, j)
+            for i, rows in enumerate(history)
+            for j, x in enumerate(rows)
+            if min(x) == max(x)
+        }
+    ):
+        raise AssertionError(
+            "Reference check failed for rejected == {(i, j) for i, rows in enumerate(history) for j, x in enumerate(rows) if min(x) == max(x)}"
+        )
+    counts = [
+        sum((i, j) not in rejected for j in range(width)) for i in range(len(history))
+    ]
+    if not (set(counts) == {0, 1}):
+        raise AssertionError("Reference check failed for set(counts) == {0, 1}")
     goal = 6
     report = analyze(dict(history=history, target=goal, rounds=48, confidence=0.95))
     trials = np.arange(1, 49)
-    kept = 160 - len(rejected)
+    kept = total - len(rejected)
     refs = dict(
-        independent=binom.sf(goal - 1, trials * 4, kept / 160),
-        shared_rate=betabinom.sf(goal - 1, trials * 4, kept + 1, 161 - kept),
-        round_resample=binom.sf(goal - 1, trials, kept / 40),
+        independent=binom.sf(goal - 1, trials * width, kept / total),
+        shared_rate=betabinom.sf(goal - 1, trials * width, kept + 1, total + 1 - kept),
+        round_resample=binom.sf(goal - 1, trials, kept / len(history)),
     )
+    checks = 0
     for key, expected in refs.items():
+        checks += len(expected)
         np.testing.assert_allclose(report["cdf"][key], expected, atol=1e-10, rtol=0)
     models = {}
     for key, stats in report["models"].items():
@@ -153,7 +206,8 @@ def run(steps, source):
         confidence=0.95,
         cap_rounds=48,
         completions_budget=report["completions_budget"],
-        probabilities_checked=144,
+        probabilities_checked=checks,
+        rolling=rolling(counts, width),
         tolerance=1e-10,
         trace_sha256=DIGEST,
         source_sha256=UPSTREAM,

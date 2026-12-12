@@ -1,49 +1,68 @@
-# Online RL and rollout quality
+# Rollout Lab
 
-**在线强化学习与采样质量** · [MIT](LICENSE) · Python 3.9+ · Standard library at runtime
+[中文](README.zh-CN.md) · [Install a pinned version](INSTALL.md) · [Compatibility and changes](CHANGELOG.md) · [MIT](LICENSE)
 
-**Which rollouts still change the update?** Inspect completion groups, masks and rewards before spending another training run. The command-line tools work on local traces and ship with independent reference experiments.
+A missing stop marker can leave a GRPO group with no nonzero advantage after recentering. Trace the affected completions from reward collection to the final mask.
 
-在追加训练预算前，用本地轨迹检查采样组、掩码和奖励。每个工具可单独安装，基准脚本另列可选依赖，运行日常诊断无需加载模型权重。
-
-## Choose a tool · 按场景选择
-
-| Project | Use it to… | 使用场景 |
-| --- | --- | --- |
-| [Grposcope](grposcope/) · [Evidence](grposcope/BENCHMARK.md) | Trace group-relative reward signal through tool masks, truncated completions and missing scores. | 按采样组定位截断、工具掩码和缺失评分造成的信号变化。 |
-| [Ratioglass](ratioglass/) · [Evidence](ratioglass/BENCHMARK.md) | Compare rollout correction caps by effective sample size, retained support and changes in normalized weight. | 对比重要性权重裁剪与丢弃，找出满足有效样本量及覆盖要求的阈值。 |
-| [Endtrace](endtrace/) · [Evidence](endtrace/BENCHMARK.md) | Compare token-level stop policies and recover training ranges from padded rollouts with tool spans. | 复核多结束符、填充和工具区间对停止边界与训练掩码的影响。 |
-| [Rewardmixer](rewardmixer/) · [Evidence](rewardmixer/BENCHMARK.md) | Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations. | 求出各候选回答可排第一的权重区间，检查归一化顺序与评分缺失造成的变化。 |
-| [Policyclock](policyclock/) · [Evidence](policyclock/BENCHMARK.md) | Replay asynchronous rollout age and separate lag from broadcasts, generation and the finished queue. | 分解权重广播、采样与排队造成的版本滞后，比较等待和丢弃策略。 |
-| [Klpilot](klpilot/) · [Evidence](klpilot/BENCHMARK.md) | Replay KL controllers and identify individual responses that reverse a penalty adjustment. | 复算 KL 惩罚系数路径，定位让控制器调节方向改变的具体回答。 |
-| [Rewardprobe](rewardprobe/) · [Evidence](rewardprobe/BENCHMARK.md) | Test text and token rewards under controlled edits, catch batch dependence and shrink failing suffixes. | 用可控变体测试奖励函数，检测批次依赖并缩减失败样例。 |
-| [Groupquota](groupquota/) · [Evidence](groupquota/BENCHMARK.md) | Estimate how many full generation rounds will collect a target number of variable-reward prompt groups. | 对比三种采样假设，估计收集足量非恒定奖励组所需的轮数与回答预算。 |
-| [Rolloutstitch](rolloutstitch/) · [Evidence](rolloutstitch/BENCHMARK.md) | Reassemble asynchronous reward scores across ranks and keep sampler padding and conflicted groups out of training. | 恢复跨进程的异步评分顺序，排除补齐项并隔离整组冲突。 |
-| [Returnpath](returnpath/) · [Evidence](returnpath/BENCHMARK.md) | Reconstruct GAE across tool observations and trace sign reversals caused by timeout handling or discount clocks. | 重建工具交互轨迹的广义优势估计，检查截断和折扣时钟造成的符号反转。 |
-
-## Run one example · 快速上手
+Run the local example with Python 3.9 or later.
 
 ```sh
 git clone https://github.com/ls-787/rollout-lab.git
-cd rollout-lab/grposcope
-python grposcope.py example.jsonl --size 2 --summary
-python -m unittest -v
+cd rollout-lab
+python walkthrough.py
 ```
 
-Each directory is a complete Python distribution with a command, importable module, sample input, documentation and local tests. Run `python -m pip install .` inside the chosen directory to install only that tool. Direct Git installation commands are in the individual READMEs. There is no PyPI release requirement.
+```console
+With handoff marker -> without handoff marker
+Kept tokens                             7 -> 4
+Nonzero advantage, original group mean  5 -> 2
+Nonzero advantage, survivor mean        5 -> 0
+```
 
-每个目录都可独立使用。可直接运行示例，也可以在所需的子目录内执行 `python -m pip install .`。所有示例均使用合成数据，运行时无需 API 密钥。
+This is a synthetic sensitivity test. Recomputing the mean over surviving completions is a counterfactual. These token counts cannot establish gradient magnitude or training gains. [Walkthrough and integration](GUIDE.md)
 
-## Follow one batch · 追踪同一批样本
+## Trace one answer in an actual trainer export
 
-Run `python walkthrough.py` from the repository root. Follow a batch from out-of-order scores through two stopping policies to the surviving group-relative coefficients. [Read the worked example and experiment map](GUIDE.md).
+[Instrument TRL 1.20.0 or read a verl batch](INTEGRATION.md) · [Review the data contract](INTEGRATION.md#what-leaves-the-training-process) · [Reproduce all three counts](GUIDE.md)
 
-从仓库根目录运行 `python walkthrough.py`。评分先乱序返回，接着比较两种停止配置，最后检查哪些回答仍保留正向或负向信号。示例无需网络和模型。各工具的 **Evidence** 页面列出实测数据、复现方法和限制。
+```sh
+python integration.py example-trl.jsonl --id r583a9e50c929c262
+```
 
-## Reproduce, report, contribute
+In this separate CPU run with controlled completions, that answer scored **1**. It ends without EOS or PAD, so TRL excluded all four of its tokens. Its two siblings each scored zero and kept two tokens with negative advantage. The group now contributes only one sign. The comparison replays all six logged advantages with zero mismatches.
 
-From the repository root, run `python verify.py` to execute every project's test suite in a separate process. Each project links to the upstream documentation or discussion that shaped its design. These are independent implementations. A reported issue is a useful test scenario even after its upstream fix.
+```text
+source event + actual generation width → reward and unpadded length
+                                      → completion mask × tool mask
+                                      → per-answer evidence → private source lookup
+```
 
-When reporting a failure, include the tool name, Python version, expected result and a minimal synthetic example. Remove credentials, personal data and private conversation content. New behavior should include a regression test and a stated boundary.
+Missing the final mask or event identifiers? The strict importer lists missing fields and exits 2. [What a public trace with no mask can tell you](grposcope/BENCHMARK.md).
 
-[MIT license](LICENSE) · Copyright © 2026 ls-787
+## Find the failure
+
+| What went wrong? | Start with | Reproduce |
+| --- | --- | --- |
+| Group rewards vary but active tokens disappear | [Grposcope](grposcope/) | [Comparison](grposcope/BENCHMARK.md) |
+| One importance weight dominates | [Ratioglass](ratioglass/) | [Comparison](ratioglass/BENCHMARK.md) |
+| The clipped completion ratio rose | [Endtrace](endtrace/) | [Comparison](endtrace/BENCHMARK.md) |
+| A new reward weight flipped the winner | [Rewardmixer](rewardmixer/) | [Comparison](rewardmixer/BENCHMARK.md) |
+| A worker trained on stale samples | [Policyclock](policyclock/) | [Comparison](policyclock/BENCHMARK.md) |
+| The KL coefficient moved the wrong way | [Klpilot](klpilot/) | [Comparison](klpilot/BENCHMARK.md) |
+| An empty answer still earns a bonus | [Rewardprobe](rewardprobe/) | [Comparison](rewardprobe/BENCHMARK.md) |
+| Filtering left too few trainable groups | [Groupquota](groupquota/) | [Comparison](groupquota/BENCHMARK.md) |
+| A distributed scorer returned duplicates | [Rolloutstitch](rolloutstitch/) | [Comparison](rolloutstitch/BENCHMARK.md) |
+| Advantages flipped at a tool or timeout | [Returnpath](returnpath/) | [Comparison](returnpath/BENCHMARK.md) |
+
+## Install only the tool you need
+
+From the checkout root, in a virtual environment. The command includes its own synthetic input and runs from any directory.
+
+```sh
+python -m pip install ./grposcope
+grposcope --demo
+```
+
+Every project is independently installable and uses the Python standard library at runtime. Benchmark packages are optional. Run `python verify.py` for the offline suites. In a disposable environment, `python smoke.py --install` installs every command and checks results and failure paths from empty directories.
+
+For a bug report include the version, expected result and a minimal synthetic input. Remove secrets and private transcripts. Add a regression test when contributing a fix.

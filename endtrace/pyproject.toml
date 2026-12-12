@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ls787-endtrace"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compare token-level stop policies and recover training ranges from padded rollouts with tool spans."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,7 +17,10 @@ Source = "https://github.com/ls-787/rollout-lab/tree/main/endtrace"
 Issues = "https://github.com/ls-787/rollout-lab/issues"
 
 [project.scripts]
-endtrace = "endtrace:main"
+endtrace = "endtrace:_entry"
 
 [tool.setuptools]
 py-modules = ["endtrace"]
+
+[tool.setuptools.data-files]
+"share/ls787/endtrace" = ["example*"]

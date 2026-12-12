@@ -1,0 +1,4 @@
+{"batch":"b000001","group":"gd0d0d1bfb3597021","id":"r76117c2433796a57","logged":-0.7071057558059692,"mask":[1,1],"reward":0.0,"scale":"group","size":2,"source":"verl-bb7ae42","tokens":2,"truncated":false}
+{"batch":"b000001","group":"geee89c9318ee26fd","id":"ra0e8db4bf6235027","logged":0.7071057558059692,"mask":[1,0,1],"reward":1.0,"scale":"group","size":2,"source":"verl-bb7ae42","tokens":3,"truncated":false}
+{"batch":"b000001","group":"gd0d0d1bfb3597021","id":"r9150cdd69ede7626","logged":null,"mask":[0,0],"reward":1.0,"scale":"group","size":2,"source":"verl-bb7ae42","tokens":2,"truncated":true}
+{"batch":"b000001","group":"geee89c9318ee26fd","id":"r3bc557267c8ea332","logged":-0.7071057558059692,"mask":[1],"reward":0.0,"scale":"group","size":2,"source":"verl-bb7ae42","tokens":1,"truncated":false}

@@ -36,18 +36,23 @@ def verify_interval(lines, j, interval, tol):
             [objective], A_ub=A, b_ub=B, bounds=[(0, 4)], method="highs", options=options
         )
         if interval is None:
-            assert sol.status == 2
+            if not (sol.status == 2):
+                raise AssertionError("Reference check failed for sol.status == 2")
         else:
-            assert (
+            if not (
                 sol.success and abs(sol.x[0] - interval[0 if objective == 1 else 1]) < 1e-6
-            )
+            ):
+                raise AssertionError(
+                    "Reference check failed for sol.success and abs(sol.x[0] - interval[0 if objective == 1 else 1]) < 1e-06"
+                )
 
 
 def run(path):
     data = source(path)
     rows = []
     for i, r in enumerate(data):
-        assert len(r["completions"]) == 4
+        if not (len(r["completions"]) == 4):
+            raise AssertionError("Reference check failed for len(r['completions']) == 4")
         for j, c in enumerate(r["completions"]):
             scores = {k: v["Rating"] for k, v in c["annotations"].items()}
             rows.append(
@@ -113,7 +118,8 @@ def run(path):
                 intervals += 1
             new_winners += int(other)
         e = (adv.flatten() - torch.tensor(observed, dtype=torch.float64)).abs().max().item()
-        assert e < 1e-6
+        if not (e < 1e-6):
+            raise AssertionError("Reference check failed for e < 1e-06")
         worst = max(worst, e)
         metrics[mode] = dict(
             lp_intervals=intervals,

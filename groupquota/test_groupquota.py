@@ -112,3 +112,60 @@ class Forecast(unittest.TestCase):
         ):
             self.assertEqual(main(["-", "--summary", "--require"]), 1)
             self.assertNotIn("cdf", json.loads(stream.getvalue()))
+
+
+class RollingForecast(unittest.TestCase):
+    def test_no_future_leak_and_cutoff(self):
+        from groupquota import backtest
+
+        settings = dict(window=4, batch=3, target=1, rounds=3, confidence=0.75)
+        a = backtest([3] * 4 + [0] * 4, **settings)
+        b = backtest([3] * 4 + [3] * 4, **settings)
+        self.assertEqual(a["windows"], 2)
+        self.assertEqual(a["forecasts"][0]["origin"], 4)
+        self.assertEqual(a["forecasts"][0]["budget"], b["forecasts"][0]["budget"])
+        self.assertFalse(a["forecasts"][0]["hit"])
+        self.assertTrue(b["forecasts"][0]["hit"])
+
+    def test_unsupported_forecasts(self):
+        from groupquota import backtest
+
+        r = backtest([0] * 6, batch=2, window=3, target=3, rounds=2)
+        self.assertEqual(r["without_budget"], 2)
+        self.assertIsNone(r["coverage"])
+        self.assertEqual(r["at_cap_hits"], 0)
+
+    def test_invalid_window_tail(self):
+        from groupquota import backtest
+
+        for values, window in [([1] * 4, 3), ([1] * 8, False), ([0] * 7 + [10], 2)]:
+            with self.assertRaises(ValueError):
+                backtest(values, window=window, batch=3, rounds=2, target=1)
+
+    def test_independent_budget_check(self):
+        from groupquota import backtest
+
+        rng = random.Random(1009)
+        trace = [rng.randint(0, 3) for _ in range(80)]
+        r = backtest(trace, batch=3, window=18, target=7, rounds=8, confidence=0.95)
+        hits = eligible = 0
+        for i in range(18, 73):
+            first = forecast(trace[i - 18 : i], batch=3, target=7, rounds=8)[
+                "all_models_round"
+            ]
+            if first is not None:
+                eligible += 1
+                hits += sum(trace[i : i + first]) >= 7
+        self.assertEqual(r["issued"], eligible)
+        self.assertEqual(r["hits"], hits)
+
+    def test_cli(self):
+        data = dict(history=[[[0, 1]]] * 6, target=1, rounds=2, confidence=0.7)
+        with (
+            patch("sys.stdin", io.StringIO(json.dumps(data))),
+            redirect_stdout(io.StringIO()) as out,
+        ):
+            self.assertEqual(main(["-", "--backtest", "3", "--summary"]), 0)
+        r = json.loads(out.getvalue())
+        self.assertNotIn("forecasts", r)
+        self.assertEqual(r["coverage"], 1.0)

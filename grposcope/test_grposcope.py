@@ -162,3 +162,15 @@ class Signal(unittest.TestCase):
         with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
             main(["-", "--size", "x"])
         self.assertEqual(ctx.exception.code, 2)
+
+
+class EpsilonRegression(unittest.TestCase):
+    def test_verl_scale_offset(self):
+        rows = group(0, 0.00001)
+        r = audit(rows, size=2, epsilon=1e-6)
+        self.assertAlmostEqual(
+            r["groups"][0]["rows"][1]["advantage"], 0.000005 / (2**0.5 * 0.000005 + 1e-6)
+        )
+        for x in (0, -1, True, float("inf")):
+            with self.assertRaises(ValueError):
+                audit(rows, size=2, epsilon=x)

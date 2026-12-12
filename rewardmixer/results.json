@@ -24,6 +24,8 @@
   },
   "rows": 3244,
   "singleton_groups": 0,
+  "tie_changes": 62,
+  "unique_switches": 10,
   "unscorable": 0,
   "winner_set_changes": 72
 }

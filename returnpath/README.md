@@ -2,7 +2,7 @@
 
 Reconstruct GAE across tool observations and trace sign reversals caused by timeout handling or discount clocks.
 
-重建工具交互轨迹的广义优势估计，检查截断和折扣时钟造成的符号反转。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,11 +12,21 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python returnpath.py example.json --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "truncated": 1,
+  "clock_sign_flips": 1,
+  "bootstrap_sign_flips": 2
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=returnpath'
-returnpath --help
+returnpath --demo
 ```
 
 ## Find the source of a sign change
@@ -35,6 +45,14 @@ assert tool["actions"][0]["alternate_advantage"] < 0
 ```
 
 The timeout's final state value is 2. Removing it flips both advantages. In the other episode, a reward of 1 arrives two positions after an action valued at 0.9. Crediting it at full weight gives a positive error. Discounting it twice gives 0.81, below the estimate.
+
+### Check the time limit in three steps
+
+1. The last decision has value 0.8. With a truncated endpoint its residual is 0 + 0.9 × 2 − 0.8 = **1.0**. A terminal endpoint would give −0.8.
+2. The first decision owns the tool observation. Its residual is 0.25 + 0.9 × 0.8 − 0.4 = **0.57**.
+3. Its advantage is 0.57 + 0.9 × 0.8 × 1.0 = **1.29**. Forcing a terminal endpoint would give **−0.006**.
+
+Preserve the separate `terminated` and `truncated` flags from the environment. When a true terminal also hits a time limit, use the terminal value convention. For autoreset environments, verify that the supplied final observation belongs to the completed episode.
 
 ## Define time explicitly
 

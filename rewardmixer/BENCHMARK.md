@@ -4,7 +4,7 @@ In the [UltraFeedback TruthfulQA shard](https://huggingface.co/datasets/openbmb/
 
 ## A change in aggregation
 
-Treat the entire file as one analytical batch. Set each weight to 1 and use a tie tolerance of 1e-7 on the pre-final-normalization score. Switching from a weighted sum followed by group normalization to within-group component normalization followed by a batch-normalized sum changes **72 winner sets**. This includes changes in ties. The sign of the final advantage reverses on **65 rows** when both magnitudes exceed 1e-10.
+Treat the entire file as one analytical batch. Set each weight to 1 and use a tie tolerance of 1e-7 on the pre-final-normalization score. Switching from a weighted sum followed by group normalization to within-group component normalization followed by a batch-normalized sum changes **72 winner sets**. Only **10** groups switch from one sole winner to a different sole winner. **62** changes involve a tie. The sign of the final advantage reverses on **65 rows** when both magnitudes exceed 1e-10.
 
 Compare 6,488 advantages to the [TRL GRPO aggregation equations](https://github.com/huggingface/trl/blob/v1.20.0/trl/trainer/grpo_trainer.py), evaluated using torch float64 and TRL 1.20's own `nanstd`. Maximum absolute error was 4.23e-8, within the 1e-6 check. We exercise the reduction operations on recorded ratings. No trainer or language model is initialized.
 

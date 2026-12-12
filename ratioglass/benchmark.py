@@ -97,17 +97,36 @@ def run():
             weights = -torch.autograd.grad(loss, advantages)[0] * mask.sum()
             w = weights[:, 0] if mode.startswith("sequence") else weights[mask.bool()]
             # The generator keeps token 0 in every sequence.
-            assert mask[:, 0].all()
+            if not (mask[:, 0].all()):
+                raise AssertionError("Reference check failed for mask[:, 0].all()")
             ess = (w.sum() ** 2 / (w * w).sum()).item()
             frac = stub._metrics["eval"][
                 "sampling/frac_modified_importance_sampling_ratio"
             ][0]
-            assert abs(ess - test["ess"]) < 1e-8
-            assert int((w > 0).sum()) == test["support"]
-            assert int((weights > 0).sum()) == test["retained_tokens"]
-            assert round(frac * w.numel()) == test["above"] + test["below"]
-            assert abs(math.log(w.sum().item()) - test["log_total_weight"]) < 1e-10
-            assert abs(w.max().item() / w.sum().item() - test["largest_share"]) < 1e-10
+            if not (abs(ess - test["ess"]) < 1e-8):
+                raise AssertionError(
+                    "Reference check failed for abs(ess - test['ess']) < 1e-08"
+                )
+            if not (int((w > 0).sum()) == test["support"]):
+                raise AssertionError(
+                    "Reference check failed for int((w > 0).sum()) == test['support']"
+                )
+            if not (int((weights > 0).sum()) == test["retained_tokens"]):
+                raise AssertionError(
+                    "Reference check failed for int((weights > 0).sum()) == test['retained_tokens']"
+                )
+            if not (round(frac * w.numel()) == test["above"] + test["below"]):
+                raise AssertionError(
+                    "Reference check failed for round(frac * w.numel()) == test['above'] + test['below']"
+                )
+            if not (abs(math.log(w.sum().item()) - test["log_total_weight"]) < 1e-10):
+                raise AssertionError(
+                    "Reference check failed for abs(math.log(w.sum().item()) - test['log_total_weight']) < 1e-10"
+                )
+            if not (abs(w.max().item() / w.sum().item() - test["largest_share"]) < 1e-10):
+                raise AssertionError(
+                    "Reference check failed for abs(w.max().item() / w.sum().item() - test['largest_share']) < 1e-10"
+                )
             n += 1
             cases.append(
                 dict(

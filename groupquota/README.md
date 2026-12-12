@@ -2,7 +2,7 @@
 
 Estimate how many full generation rounds will collect a target number of variable-reward prompt groups.
 
-对比三种采样假设，估计收集足量非恒定奖励组所需的轮数与回答预算。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,11 +12,23 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python groupquota.py example.json --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "target": 4,
+  "confidence": 0.9,
+  "observed_groups": 12,
+  "survivors": 4,
+  "all_models_round": 8
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=groupquota'
-groupquota --help
+groupquota --demo
 ```
 
 ## Budget for the tail
@@ -35,6 +47,20 @@ assert compact["models"] == report["models"]
 ```
 
 There is one survivor per round on average. Four rounds give the expected count of four, yet eight rounds are needed for every model to put at least 90% probability on reaching that count. Sampling can stop earlier when the quota is met.
+
+## Test a budget on later rounds
+
+```python
+from groupquota import backtest
+
+test = backtest(
+    [3, 3, 3, 3, 0, 0, 0, 0], window=4, batch=3, target=1, rounds=3, confidence=0.75
+)
+assert test["forecasts"][0]["hit"] is False
+assert test["forecasts"][0]["origin"] == 4
+```
+
+Use `python groupquota.py history.json --backtest 40` with a longer history. At origin *i*, fit all three models on the previous 40 rounds. Score the first jointly sufficient budget on the following rounds. Only origins with a complete `rounds` horizon enter the report. Coverage counts hits among issued budgets. The result is null if none qualify. Compare `without_budget`, `at_cap_hits` and `mean_budget` alongside it. With `--require`, an origin without a budget exits 1. Use `--summary` to skip the origin list. Runtime repeats the exact forecast for each window. The [time-split test](BENCHMARK.md) shows why reward changes deserve a new calibration.
 
 ## Supply observations
 

@@ -124,3 +124,56 @@ class Replay(unittest.TestCase):
             redirect_stdout(io.StringIO()),
         ):
             self.assertEqual(main(["-", "--check", "k1"]), 1)
+
+
+class LeaveOneOut(unittest.TestCase):
+    def test_extreme_cap_vs_physical_deletion(self):
+        huge = dict(id="large", policy=[-51], reference=[-1])
+        retained = dict(id="small", policy=[-1], reference=[-2])
+
+        def both(*rows):
+            return replay(dict(cfg(*rows), cap=1e30))["batches"][0]["estimators"]["k3"]
+
+        forecast = both(huge, retained)
+        recalculated = both(retained)
+        for method in ("token", "sequence"):
+            with self.subTest(method=method):
+                self.assertAlmostEqual(recalculated[method]["current"], math.exp(-1))
+                self.assertEqual(
+                    forecast[method]["direction"], recalculated[method]["direction"]
+                )
+                self.assertNotIn("large", [v["id"] for v in forecast[method]["pivotal"]])
+
+    def test_pivotal_matches_fresh_replays(self):
+        rng = random.Random(256)
+        for _ in range(24):
+            rows = [
+                row(
+                    str(i),
+                    *[
+                        rng.choice([-50, -8, -0.02, 0, 1, 3.1])
+                        for _ in range(rng.randrange(1, 7))
+                    ],
+                )
+                for i in range(5)
+            ]
+
+            def all_paths(batch):
+                return replay(dict(cfg(*batch), cap=1e30))["batches"][0]["estimators"]
+
+            result = all_paths(rows)
+            for i, removed in enumerate(rows):
+                reduced = all_paths(rows[:i] + rows[i + 1 :])
+                for kind in ("k1", "k2", "k3"):
+                    for method in ("token", "sequence"):
+                        pred = result[kind][method]
+                        actual = reduced[kind][method]
+                        important = {v["id"]: v for v in pred["pivotal"]}
+                        self.assertEqual(
+                            removed["id"] in important,
+                            actual["direction"] != pred["direction"],
+                        )
+                        if removed["id"] in important:
+                            v = important[removed["id"]]
+                            self.assertEqual(v["without"], actual["current"])
+                            self.assertEqual(v["tokens"], len(removed["policy"]))

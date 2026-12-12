@@ -172,6 +172,65 @@ def forecast(
     )
 
 
+def backtest(
+    counts: Sequence[int],
+    *,
+    window: int,
+    batch: int,
+    target: int,
+    rounds: int,
+    confidence: float = 0.95,
+    prior: Sequence[float] = (1, 1),
+) -> dict[str, Any]:
+    """Rolling forecasts with full holdout horizons. Budget choices never read future counts."""
+    integer(window, "window")
+    integer(batch, "batch")
+    integer(rounds, "rounds")
+    if not isinstance(counts, (tuple, list)) or len(counts) < window + rounds:
+        raise ValueError("need training window plus a full holdout horizon")
+    if any(integer(v, "count", 0) > batch for v in counts):
+        raise ValueError("count exceeds batch")
+    forecasts = []
+    issued = hits = full_hits = 0
+    spent = 0
+    for origin in range(window, len(counts) - rounds + 1):
+        train = counts[origin - window : origin]
+        plan = forecast(
+            train,
+            batch=batch,
+            target=target,
+            rounds=rounds,
+            confidence=confidence,
+            prior=prior,
+        )
+        budget = plan["all_models_round"]
+        actual = sum(counts[origin : origin + rounds])
+        full_hits += int(actual >= target)
+        success = None
+        if budget is not None:
+            issued += 1
+            spent += budget
+            success = sum(counts[origin : origin + budget]) >= target
+            hits += int(success)
+        forecasts.append(
+            dict(origin=origin, budget=budget, hit=success, survivors_by_cap=actual)
+        )
+    return dict(
+        window=window,
+        horizon=rounds,
+        target=target,
+        confidence=confidence,
+        windows=len(forecasts),
+        issued=issued,
+        without_budget=len(forecasts) - issued,
+        hits=hits,
+        coverage=hits / issued if issued else None,
+        at_cap_hits=full_hits,
+        mean_budget=spent / issued if issued else None,
+        forecasts=forecasts,
+    )
+
+
 def analyze(data: Mapping[str, Any]) -> dict[str, Any]:
     if (
         not isinstance(data, Mapping)
@@ -200,6 +259,12 @@ def analyze(data: Mapping[str, Any]) -> dict[str, Any]:
 def main(argv: Optional[Sequence[str]] = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("path", help="JSON history or -")
+    p.add_argument(
+        "--backtest",
+        type=int,
+        metavar="WINDOW",
+        help="estimate budgets from the preceding WINDOW rounds and score the next horizon",
+    )
     p.add_argument("--summary", action="store_true", help="omit probability curves")
     p.add_argument(
         "--require",
@@ -214,13 +279,53 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             with open(a.path, encoding="utf-8") as f:
                 data = json.load(f)
         report = analyze(data)
+        if a.backtest is not None:
+            counts, width, _ = measure(data["history"])
+            report = backtest(
+                counts,
+                batch=width,
+                window=a.backtest,
+                target=data["target"],
+                rounds=data["rounds"],
+                confidence=data.get("confidence", 0.95),
+                prior=data.get("prior", (1, 1)),
+            )
     except (ValueError, OSError) as exc:
         p.error(str(exc))
     if a.summary:
-        del report["cdf"]
+        del report["cdf" if a.backtest is None else "forecasts"]
     print(json.dumps(report, indent=2, allow_nan=False))
+    if a.backtest is not None:
+        return int(a.require and report["without_budget"] > 0)
     return int(a.require and report["all_models_round"] is None)
 
 
+def _entry() -> int:
+    """Run the sample from source or from the installed wheel, independent of cwd."""
+    import sys
+    from pathlib import Path
+
+    if sys.argv[1:] != ["--demo"]:
+        if sys.argv[1:] in (["--help"], ["-h"]):
+            print("Run the bundled example with groupquota --demo.")
+        return main()
+    samples = Path(__file__).resolve().parent
+    if (
+        not (samples / "example.json").is_file()
+        or not (samples / "pyproject.toml").is_file()
+    ):
+        from importlib.metadata import distribution
+
+        dist = distribution("ls787-groupquota")
+        suffix = "share/ls787/groupquota/example.json"
+        match = next((f for f in dist.files or [] if f.as_posix().endswith(suffix)), None)
+        if match is None:
+            raise SystemExit(
+                "Demo data unavailable. Install a wheel or use the source directory."
+            )
+        samples = Path(str(dist.locate_file(match))).parent
+    return main([str(samples / "example.json"), "--summary"])
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_entry())

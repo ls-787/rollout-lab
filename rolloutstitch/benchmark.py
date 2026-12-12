@@ -33,10 +33,12 @@ def shards(n, world, split, even):
             if batch >= len(rows):
                 continue
             for idx in rows[batch]:
-                assert idx == offset % n
+                if not (idx == offset % n):
+                    raise AssertionError("Reference check failed for idx == offset % n")
                 by_rank[rank].append(idx if offset < n else {"pad": idx})
                 offset += 1
-    assert offset >= n
+    if not (offset >= n):
+        raise AssertionError("Reference check failed for offset >= n")
     return by_rank
 
 
@@ -73,8 +75,14 @@ def run():
                     )
                     clean = join(spec, replies + [replies[0]])
                     found = [r["scores"]["sentinel"] for r in clean["rows"]]
-                    assert found == list(range(n))
-                    assert sum(map(sum, clean["rank_masks"])) == n
+                    if not (found == list(range(n))):
+                        raise AssertionError(
+                            "Reference check failed for found == list(range(n))"
+                        )
+                    if not (sum(map(sum, clean["rank_masks"])) == n):
+                        raise AssertionError(
+                            "Reference check failed for sum(map(sum, clean['rank_masks'])) == n"
+                        )
                     retries += clean["summary"]["retries"]
                     aligned += len(found)
                     total += n
@@ -86,8 +94,14 @@ def run():
                         receipt(fault["ticket"], rows[4]["payload"], {"sentinel": -1})
                     )
                     bad = join(spec, receipts)
-                    assert set(bad["blocked"]) == {"0", "1"}
-                    assert [r["index"] for r in bad["rows"]] == list(range(8, n))
+                    if not (set(bad["blocked"]) == {"0", "1"}):
+                        raise AssertionError(
+                            "Reference check failed for set(bad['blocked']) == {'0', '1'}"
+                        )
+                    if not ([r["index"] for r in bad["rows"]] == list(range(8, n))):
+                        raise AssertionError(
+                            "Reference check failed for [r['index'] for r in bad['rows']] == list(range(8, n))"
+                        )
                     quarantined += len(bad["blocked"])
                     settings += 1
     return dict(

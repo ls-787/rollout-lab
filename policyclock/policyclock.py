@@ -53,8 +53,9 @@ def replay(
     strategy: str = "drop",
     sync_every: int = 1,
     clock: str = "dispatch",
+    capacity: Optional[int] = None,
 ) -> dict[str, Any]:
-    """Replay a frozen schedule. All times use one nonnegative integer time base."""
+    """Replay fixed service times, optionally delaying dispatch at a capacity bound. All times use one nonnegative integer time base."""
     number(batch, "batch", 1)
     number(train_ticks, "train_ticks", 1)
     number(sync_every, "sync_every", 1)
@@ -66,13 +67,11 @@ def replay(
     inflight: OrderedDict[str, Group] = OrderedDict()
     versions: dict[str, int] = {}
     finished_at: dict[str, int] = {}
-    # Input events are ordered by tick, then dispatch before arrival, then ID.
-    events = deque(
-        sorted(
-            [(g.sent, 0, g.id, g) for g in schedule]
-            + [(g.ready, 1, g.id, g) for g in schedule]
-        )
-    )
+    limit = len(schedule) if capacity is None else number(capacity, "capacity", batch)
+    requests = deque(schedule)
+    completions: list[tuple[int, str, Group]] = []
+    peak = 0
+    first_sent = {g.id: g.sent for g in schedule}
     available: OrderedDict[str, Group] = OrderedDict()
     by_age: list[tuple[int, str]] = []
     train_end: Optional[int] = None
@@ -100,6 +99,8 @@ def replay(
                 tick=now,
                 step=step,
                 dispatch_step=v,
+                dispatch_tick=g.sent,
+                producer_delay=g.sent - first_sent[g.id],
                 policy_step=published(g),
                 ready_step=f,
                 sync_lag=v - published(g),
@@ -114,24 +115,40 @@ def replay(
         n[status] += 1
         n[status + "_tokens"] += g.tokens
 
-    while events or train_end is not None:
-        t = min(x for x in (events[0][0] if events else None, train_end) if x is not None)
+    while requests or completions or train_end is not None:
+        admission = (
+            max(now, requests[0].sent)
+            if requests and len(inflight) + len(available) < limit
+            else None
+        )
+        t = min(
+            x
+            for x in (admission, completions[0][0] if completions else None, train_end)
+            if x is not None
+        )
         if train_end is None and len(available) >= batch:
             waiting += t - now
         now = t
         if train_end == now:
             step += 1
             train_end = None
-        while events and events[0][0] == now:
-            _, kind, key, g = events.popleft()
-            if kind == 0:
-                versions[key] = step
-                inflight[key] = g
-            else:
-                del inflight[key]
-                finished_at[key] = step
-                available[key] = g
-                heapq.heappush(by_age, (since(g), key))
+        while (
+            requests and requests[0].sent <= now and len(inflight) + len(available) < limit
+        ):
+            original = requests.popleft()
+            g = Group(
+                original.id, now, now + original.ready - original.sent, original.tokens
+            )
+            versions[g.id] = step
+            inflight[g.id] = g
+            heapq.heappush(completions, (g.ready, g.id, g))
+        peak = max(peak, len(inflight) + len(available))
+        while completions and completions[0][0] == now:
+            _, key, g = heapq.heappop(completions)
+            del inflight[key]
+            finished_at[key] = step
+            available[key] = g
+            heapq.heappush(by_age, (since(g), key))
         if strategy == "drop" and threshold is not None:
             while by_age and step - by_age[0][0] + 1 > threshold:
                 _, key = heapq.heappop(by_age)
@@ -168,6 +185,9 @@ def replay(
     summary.update(
         steps=step,
         elapsed=now,
+        peak_outstanding=peak,
+        producer_delay_ticks=sum(x["producer_delay"] for x in decisions),
+        delayed_groups=sum(x["producer_delay"] > 0 for x in decisions),
         wait_ticks=waiting,
         busy_ticks=step * train_ticks,
         last_train_tick=batches[-1]["end"] if batches else None,
@@ -203,7 +223,7 @@ def compare(request: Mapping[str, Any]) -> dict[str, Any]:
             not isinstance(name, str)
             or not name.strip()
             or not isinstance(params, Mapping)
-            or set(params) - {"threshold", "strategy", "sync_every", "clock"}
+            or set(params) - {"threshold", "strategy", "sync_every", "clock", "capacity"}
         ):
             raise ValueError("unknown policy fields or invalid name")
         reports[name] = replay(
@@ -256,5 +276,32 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
 
 
+def _entry() -> int:
+    """Run the sample from source or from the installed wheel, independent of cwd."""
+    import sys
+    from pathlib import Path
+
+    if sys.argv[1:] != ["--demo"]:
+        if sys.argv[1:] in (["--help"], ["-h"]):
+            print("Run the bundled example with policyclock --demo.")
+        return main()
+    samples = Path(__file__).resolve().parent
+    if (
+        not (samples / "example.json").is_file()
+        or not (samples / "pyproject.toml").is_file()
+    ):
+        from importlib.metadata import distribution
+
+        dist = distribution("ls787-policyclock")
+        suffix = "share/ls787/policyclock/example.json"
+        match = next((f for f in dist.files or [] if f.as_posix().endswith(suffix)), None)
+        if match is None:
+            raise SystemExit(
+                "Demo data unavailable. Install a wheel or use the source directory."
+            )
+        samples = Path(str(dist.locate_file(match))).parent
+    return main([str(samples / "example.json"), "--summary"])
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_entry())

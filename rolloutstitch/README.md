@@ -2,7 +2,7 @@
 
 Reassemble asynchronous reward scores across ranks and keep sampler padding and conflicted groups out of training.
 
-恢复跨进程的异步评分顺序，排除补齐项并隔离整组冲突。
+[中文入口](../README.zh-CN.md) · [Comparison and trade-offs](BENCHMARK.md) · [Compatibility](../CHANGELOG.md)
 
 ## Try it
 
@@ -12,11 +12,22 @@ Run the example from this directory with Python 3.9 or later. It uses only the s
 python rolloutstitch.py join example.json example-results.jsonl --summary
 ```
 
-To install just this tool from the repository, run the following in a virtual environment.
+Selected output from the bundled example, using dotted paths and zero-based array indices.
+
+```json
+{
+  "primary": 4,
+  "accepted": 4,
+  "padding": 2,
+  "blocked_groups": 0
+}
+```
+
+Install only this tool in a virtual environment. The installed command includes the sample files. [Pinned installation](../INSTALL.md) is available for reproducible runs.
 
 ```sh
 python -m pip install 'git+https://github.com/ls-787/rollout-lab.git#subdirectory=rolloutstitch'
-rolloutstitch --help
+rolloutstitch --demo
 ```
 
 ## Rejoin the scoring queue
@@ -47,6 +58,22 @@ The first two payloads are identical. Their group and slot identities keep them 
 python rolloutstitch.py plan example.json > tasks.jsonl
 python rolloutstitch.py join example.json example-results.jsonl
 ```
+
+### Reproduce a late conflict
+
+```sh
+python rolloutstitch.py join example.json example-late.jsonl
+```
+
+| Arrival | Rank / offset | Observation |
+| --- | --- | --- |
+| 1 | 1 / 0 | Group again, slot 1, score 1 |
+| 2, 3 | 0 / 0 | Group first, slot 0, identical retry |
+| 4 | 0 / 2 | Group again, slot 0, score 0 |
+| 5 | 0 / 1 | Group first is complete |
+| 6 | 1 / 0 | Same ticket as arrival 1, score changed to 0 |
+
+The join exits 1. Only **first** remains eligible, with rank masks `[[1,1,0],[0,0,0]]`. Do not drop the last line to make the batch pass. Resolve which scorer revision ran, close the previous queue and reissue the disputed group with fresh tickets. Replay the new, complete receipt set. If a consumer already trained on a provisional result, this offline join cannot reverse that update.
 
 ### Before dispatch
 

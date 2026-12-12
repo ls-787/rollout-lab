@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ls787-ratioglass"
-version = "0.1.0"
+version = "0.2.0"
 description = "Compare rollout correction caps by effective sample size, retained support and changes in normalized weight."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,7 +17,10 @@ Source = "https://github.com/ls-787/rollout-lab/tree/main/ratioglass"
 Issues = "https://github.com/ls-787/rollout-lab/issues"
 
 [project.scripts]
-ratioglass = "ratioglass:main"
+ratioglass = "ratioglass:_entry"
 
 [tool.setuptools]
 py-modules = ["ratioglass"]
+
+[tool.setuptools.data-files]
+"share/ls787/ratioglass" = ["example*"]

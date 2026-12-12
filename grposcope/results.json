@@ -1,0 +1,26 @@
+{
+  "coefficient_checks": 7680,
+  "disagreements_at_1e_7": 0,
+  "max_abs_error": 7.8169e-08,
+  "observed": {
+    "active_rows": 68,
+    "active_tokens": 4638,
+    "flat": 143,
+    "groups": 160,
+    "mismatches": 0,
+    "raw_tokens": 34466,
+    "rows": 640,
+    "two_sided": 17
+  },
+  "synthetic_mask": {
+    "active_tokens": 37,
+    "fully_filtered": 16,
+    "gained_after_recentering": 0,
+    "lost_after_recentering": 37,
+    "one_sided": 1,
+    "retained_tokens": 8748,
+    "two_sided": 0,
+    "unscorable_rows": 40
+  },
+  "trace_sha256": "676585a4ad5e62b304b511fc8e17bf1566f16d5f21b8a078999953b196431521"
+}

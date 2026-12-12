@@ -1,0 +1,4 @@
+{"group":"a","id":"0","reward":0,"tokens":5,"mask":[1,1,0,0,1]}
+{"group":"b","id":"0","reward":1,"tokens":2}
+{"group":"a","id":"1","reward":1,"tokens":6,"truncated":true}
+{"group":"b","id":"1","reward":1,"tokens":3}

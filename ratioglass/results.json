@@ -1,0 +1,206 @@
+{
+  "counts": {
+    "empty_sequences": 0,
+    "excluded_tokens": 3614,
+    "sequences": 80,
+    "tokens": 4066,
+    "unit_imputed_tokens": 38,
+    "units": 80
+  },
+  "policies_verified": 24,
+  "results": {
+    "sequence_mask": {
+      "candidates": [
+        {
+          "affected": 2098,
+          "cap": 1.0,
+          "ess_fraction": 0.471333,
+          "support": 44,
+          "tv": 0.653651
+        },
+        {
+          "affected": 1980,
+          "cap": 1.5,
+          "ess_fraction": 0.480413,
+          "support": 47,
+          "tv": 0.598954
+        },
+        {
+          "affected": 1801,
+          "cap": 2.0,
+          "ess_fraction": 0.467175,
+          "support": 52,
+          "tv": 0.47078
+        },
+        {
+          "affected": 1667,
+          "cap": 3.0,
+          "ess_fraction": 0.449135,
+          "support": 54,
+          "tv": 0.399676
+        },
+        {
+          "affected": 1509,
+          "cap": 8.0,
+          "ess_fraction": 0.377428,
+          "support": 57,
+          "tv": 0.230136
+        },
+        {
+          "affected": 1423,
+          "cap": 32.0,
+          "ess_fraction": 0.20363,
+          "support": 58,
+          "tv": 0.037014
+        }
+      ],
+      "raw_ess_fraction": 0.219294,
+      "selected": null
+    },
+    "sequence_truncate": {
+      "candidates": [
+        {
+          "affected": 2098,
+          "cap": 1.0,
+          "ess_fraction": 0.739985,
+          "support": 80,
+          "tv": 0.295901
+        },
+        {
+          "affected": 1980,
+          "cap": 1.5,
+          "ess_fraction": 0.638705,
+          "support": 80,
+          "tv": 0.243312
+        },
+        {
+          "affected": 1801,
+          "cap": 2.0,
+          "ess_fraction": 0.571955,
+          "support": 80,
+          "tv": 0.206347
+        },
+        {
+          "affected": 1667,
+          "cap": 3.0,
+          "ess_fraction": 0.486206,
+          "support": 80,
+          "tv": 0.148386
+        },
+        {
+          "affected": 1509,
+          "cap": 8.0,
+          "ess_fraction": 0.331444,
+          "support": 80,
+          "tv": 0.066125
+        },
+        {
+          "affected": 1423,
+          "cap": 32.0,
+          "ess_fraction": 0.2321,
+          "support": 80,
+          "tv": 0.028
+        }
+      ],
+      "raw_ess_fraction": 0.219294,
+      "selected": 2.0
+    },
+    "token_mask": {
+      "candidates": [
+        {
+          "affected": 1983,
+          "cap": 1.0,
+          "ess_fraction": 0.50436,
+          "support": 2083,
+          "tv": 0.54882
+        },
+        {
+          "affected": 27,
+          "cap": 1.5,
+          "ess_fraction": 0.96879,
+          "support": 4039,
+          "tv": 0.009597
+        },
+        {
+          "affected": 5,
+          "cap": 2.0,
+          "ess_fraction": 0.972042,
+          "support": 4061,
+          "tv": 0.000617
+        },
+        {
+          "affected": 4,
+          "cap": 3.0,
+          "ess_fraction": 0.972026,
+          "support": 4062,
+          "tv": 0.000103
+        },
+        {
+          "affected": 4,
+          "cap": 8.0,
+          "ess_fraction": 0.972026,
+          "support": 4062,
+          "tv": 0.000103
+        },
+        {
+          "affected": 4,
+          "cap": 32.0,
+          "ess_fraction": 0.972026,
+          "support": 4062,
+          "tv": 0.000103
+        }
+      ],
+      "raw_ess_fraction": 0.972212,
+      "selected": 32.0
+    },
+    "token_truncate": {
+      "candidates": [
+        {
+          "affected": 1983,
+          "cap": 1.0,
+          "ess_fraction": 0.988303,
+          "support": 4066,
+          "tv": 0.035328
+        },
+        {
+          "affected": 27,
+          "cap": 1.5,
+          "ess_fraction": 0.973562,
+          "support": 4066,
+          "tv": 0.000988
+        },
+        {
+          "affected": 5,
+          "cap": 2.0,
+          "ess_fraction": 0.972412,
+          "support": 4066,
+          "tv": 9.4e-05
+        },
+        {
+          "affected": 4,
+          "cap": 3.0,
+          "ess_fraction": 0.972372,
+          "support": 4066,
+          "tv": 9.4e-05
+        },
+        {
+          "affected": 4,
+          "cap": 8.0,
+          "ess_fraction": 0.972372,
+          "support": 4066,
+          "tv": 9.4e-05
+        },
+        {
+          "affected": 4,
+          "cap": 32.0,
+          "ess_fraction": 0.972372,
+          "support": 4066,
+          "tv": 9.4e-05
+        }
+      ],
+      "raw_ess_fraction": 0.972212,
+      "selected": 32.0
+    }
+  },
+  "seed": 705
+}

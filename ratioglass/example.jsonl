@@ -1,0 +1,3 @@
+{"id":"clean","old":[-1,-2,-1],"sampling":[-1,-2,-1]}
+{"id":"drift","old":[-1,-1,-4],"sampling":[-2,-2,-1],"mask":[1,1,0]}
+{"id":"low","old":[-2,-2],"sampling":[-1,-1]}

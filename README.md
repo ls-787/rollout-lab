@@ -1,0 +1,35 @@
+# Online RL and rollout quality
+
+**在线强化学习与采样质量** · [MIT](LICENSE) · Python 3.9+ · Standard library at runtime
+
+**Which rollouts still change the update?** Inspect completion groups, masks and rewards before spending another training run. The command-line tools work on local traces and ship with independent reference experiments.
+
+在追加训练预算前，用本地轨迹检查采样组、掩码和奖励。每个工具可单独安装，基准脚本另列可选依赖，运行日常诊断无需加载模型权重。
+
+## Choose a tool · 按场景选择
+
+| Project | Use it to… | 使用场景 |
+| --- | --- | --- |
+| [Grposcope](grposcope/) · [Evidence](grposcope/BENCHMARK.md) | Trace group-relative reward signal through tool masks, truncated completions and missing scores. | 按采样组定位截断、工具掩码和缺失评分造成的信号变化。 |
+| [Ratioglass](ratioglass/) · [Evidence](ratioglass/BENCHMARK.md) | Compare rollout correction caps by effective sample size, retained support and changes in normalized weight. | 对比重要性权重裁剪与丢弃，找出满足有效样本量及覆盖要求的阈值。 |
+
+## Run one example · 快速上手
+
+```sh
+git clone https://github.com/ls-787/rollout-lab.git
+cd rollout-lab/grposcope
+python grposcope.py example.jsonl --size 2 --summary
+python -m unittest -v
+```
+
+Each directory is a complete Python distribution with a command, importable module, sample input, documentation and local tests. Run `python -m pip install .` inside the chosen directory to install only that tool. Direct Git installation commands are in the individual READMEs. There is no PyPI release requirement.
+
+每个目录都可独立使用。可直接运行示例，也可以在所需的子目录内执行 `python -m pip install .`。所有示例均使用合成数据，运行时无需 API 密钥。
+
+## Reproduce, report, contribute
+
+From the repository root, run `python verify.py` to execute every project's test suite in a separate process. Each project links to the upstream documentation or discussion that shaped its design. These are independent implementations. A reported issue is a useful test scenario even after its upstream fix.
+
+When reporting a failure, include the tool name, Python version, expected result and a minimal synthetic example. Remove credentials, personal data and private conversation content. New behavior should include a regression test and a stated boundary.
+
+[MIT license](LICENSE) · Copyright © 2026 ls-787

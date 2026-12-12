@@ -18,6 +18,8 @@
 | [Klpilot](klpilot/) · [Evidence](klpilot/BENCHMARK.md) | Replay KL controllers and identify individual responses that reverse a penalty adjustment. | 复算 KL 惩罚系数路径，定位让控制器调节方向改变的具体回答。 |
 | [Rewardprobe](rewardprobe/) · [Evidence](rewardprobe/BENCHMARK.md) | Test text and token rewards under controlled edits, catch batch dependence and shrink failing suffixes. | 用可控变体测试奖励函数，检测批次依赖并缩减失败样例。 |
 | [Groupquota](groupquota/) · [Evidence](groupquota/BENCHMARK.md) | Estimate how many full generation rounds will collect a target number of variable-reward prompt groups. | 对比三种采样假设，估计收集足量非恒定奖励组所需的轮数与回答预算。 |
+| [Rolloutstitch](rolloutstitch/) · [Evidence](rolloutstitch/BENCHMARK.md) | Reassemble asynchronous reward scores across ranks and keep sampler padding and conflicted groups out of training. | 恢复跨进程的异步评分顺序，排除补齐项并隔离整组冲突。 |
+| [Returnpath](returnpath/) · [Evidence](returnpath/BENCHMARK.md) | Reconstruct GAE across tool observations and trace sign reversals caused by timeout handling or discount clocks. | 重建工具交互轨迹的广义优势估计，检查截断和折扣时钟造成的符号反转。 |
 
 ## Run one example · 快速上手
 
@@ -31,6 +33,12 @@ python -m unittest -v
 Each directory is a complete Python distribution with a command, importable module, sample input, documentation and local tests. Run `python -m pip install .` inside the chosen directory to install only that tool. Direct Git installation commands are in the individual READMEs. There is no PyPI release requirement.
 
 每个目录都可独立使用。可直接运行示例，也可以在所需的子目录内执行 `python -m pip install .`。所有示例均使用合成数据，运行时无需 API 密钥。
+
+## Follow one batch · 追踪同一批样本
+
+Run `python walkthrough.py` from the repository root. Follow a batch from out-of-order scores through two stopping policies to the surviving group-relative coefficients. [Read the worked example and experiment map](GUIDE.md).
+
+从仓库根目录运行 `python walkthrough.py`。评分先乱序返回，接着比较两种停止配置，最后检查哪些回答仍保留正向或负向信号。示例无需网络和模型。各工具的 **Evidence** 页面列出实测数据、复现方法和限制。
 
 ## Reproduce, report, contribute
 

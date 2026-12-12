@@ -1,0 +1,10 @@
+{
+  "run":"v3-rm1", "size":2, "metrics":["reward"],
+  "rows":[
+    {"group":"first","slot":0,"payload":[5,8]},
+    {"group":"first","slot":1,"payload":[5,8]},
+    {"group":"again","slot":0,"payload":[6,3]},
+    {"group":"again","slot":1,"payload":[9,2]}
+  ],
+  "shards":[[0,1,2],[3,{"pad":0},{"pad":1}]]
+}

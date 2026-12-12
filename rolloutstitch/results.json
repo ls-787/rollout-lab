@@ -1,0 +1,10 @@
+{
+  "arrival_order_misplaced": 4809,
+  "identical_retries": 72,
+  "isolated_faulty_groups": 144,
+  "layouts": 72,
+  "primary_rows": 4896,
+  "realigned": 4896,
+  "sampler_padding": 384,
+  "seed": 12
+}

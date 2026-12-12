@@ -1,0 +1,18 @@
+{
+  "action_clock": {
+    "bootstrap_changes": 3814,
+    "bootstrap_sign_flips": 326,
+    "clock_changes": 7227,
+    "clock_sign_flips": 219,
+    "decisions": 7567,
+    "episodes": 256,
+    "max_bootstrap_effect": 1.85125319,
+    "observation_rewards": 980,
+    "truncated": 128
+  },
+  "atol": 1e-11,
+  "disagreements": 0,
+  "seed": 4213,
+  "torchrl_action_checks": 15134,
+  "verl_return_checks": 3753
+}

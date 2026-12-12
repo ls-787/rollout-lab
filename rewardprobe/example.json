@@ -1,0 +1,11 @@
+[
+  {
+    "id":"invoice",
+    "base":"total=42",
+    "rules":[
+      {"name":"empty","op":"cut","value":0,"expect":"lower"},
+      {"name":"trailing-space","op":"append","value":" ","expect":"same"},
+      {"name":"wrong-total","op":"substitute","value":"total=43","expect":"lower"}
+    ]
+  }
+]

@@ -1,0 +1,40 @@
+{
+  "format_and_suffix": {
+    "by_rule": {},
+    "cases": 64,
+    "checks": 256,
+    "unstable": 0,
+    "violations": 0
+  },
+  "format_only": {
+    "by_rule": {
+      "missing_answer": 64
+    },
+    "cases": 64,
+    "checks": 256,
+    "unstable": 0,
+    "violations": 64
+  },
+  "length": {
+    "by_rule": {},
+    "cases": 64,
+    "checks": 128,
+    "unstable": 0,
+    "violations": 0
+  },
+  "length_witness": {
+    "calls": 8,
+    "complete": true,
+    "suffix": [
+      1,
+      1
+    ]
+  },
+  "repetition": {
+    "by_rule": {},
+    "cases": 64,
+    "checks": 128,
+    "unstable": 0,
+    "violations": 0
+  }
+}

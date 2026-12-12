@@ -16,6 +16,8 @@
 | [Rewardmixer](rewardmixer/) · [Evidence](rewardmixer/BENCHMARK.md) | Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations. | 求出各候选回答可排第一的权重区间，检查归一化顺序与评分缺失造成的变化。 |
 | [Policyclock](policyclock/) · [Evidence](policyclock/BENCHMARK.md) | Replay asynchronous rollout age and separate lag from broadcasts, generation and the finished queue. | 分解权重广播、采样与排队造成的版本滞后，比较等待和丢弃策略。 |
 | [Klpilot](klpilot/) · [Evidence](klpilot/BENCHMARK.md) | Replay KL controllers and identify individual responses that reverse a penalty adjustment. | 复算 KL 惩罚系数路径，定位让控制器调节方向改变的具体回答。 |
+| [Rewardprobe](rewardprobe/) · [Evidence](rewardprobe/BENCHMARK.md) | Test text and token rewards under controlled edits, catch batch dependence and shrink failing suffixes. | 用可控变体测试奖励函数，检测批次依赖并缩减失败样例。 |
+| [Groupquota](groupquota/) · [Evidence](groupquota/BENCHMARK.md) | Estimate how many full generation rounds will collect a target number of variable-reward prompt groups. | 对比三种采样假设，估计收集足量非恒定奖励组所需的轮数与回答预算。 |
 
 ## Run one example · 快速上手
 

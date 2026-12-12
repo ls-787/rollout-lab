@@ -1,0 +1,36 @@
+{
+  "cap_rounds": 48,
+  "completions_budget": 432,
+  "confidence": 0.95,
+  "filtered": 143,
+  "models": {
+    "independent": {
+      "budget": 100,
+      "expected_rounds": 14.492558,
+      "rounds": 25,
+      "success_after_15": 0.624156
+    },
+    "round_resample": {
+      "budget": 88,
+      "expected_rounds": 14.117644,
+      "rounds": 22,
+      "success_after_15": 0.671459
+    },
+    "shared_rate": {
+      "budget": 108,
+      "expected_rounds": 14.573758,
+      "rounds": 27,
+      "success_after_15": 0.633294
+    }
+  },
+  "probabilities_checked": 144,
+  "round_counts": {
+    "0": 23,
+    "1": 17
+  },
+  "source_sha256": "fb20df94f500f189692a5af9ea63f3067d7b3fa4e56d98cbbd9784faacd49d83",
+  "survived": 17,
+  "target": 6,
+  "tolerance": 1e-10,
+  "trace_sha256": "676585a4ad5e62b304b511fc8e17bf1566f16d5f21b8a078999953b196431521"
+}

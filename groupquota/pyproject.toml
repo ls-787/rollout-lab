@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ls787-groupquota"
+version = "0.1.0"
+description = "Estimate how many full generation rounds will collect a target number of variable-reward prompt groups."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "ls-787"}]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/ls-787/rollout-lab/tree/main/groupquota"
+Issues = "https://github.com/ls-787/rollout-lab/issues"
+
+[project.scripts]
+groupquota = "groupquota:main"
+
+[tool.setuptools]
+py-modules = ["groupquota"]

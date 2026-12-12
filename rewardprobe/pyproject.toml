@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ls787-rewardprobe"
+version = "0.1.0"
+description = "Test text and token rewards under controlled edits, catch batch dependence and shrink failing suffixes."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "ls-787"}]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/ls-787/rollout-lab/tree/main/rewardprobe"
+Issues = "https://github.com/ls-787/rollout-lab/issues"
+
+[project.scripts]
+rewardprobe = "rewardprobe:main"
+
+[tool.setuptools]
+py-modules = ["rewardprobe"]

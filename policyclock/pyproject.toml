@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ls787-policyclock"
+version = "0.1.0"
+description = "Replay asynchronous rollout age and separate lag from broadcasts, generation and the finished queue."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "ls-787"}]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/ls-787/rollout-lab/tree/main/policyclock"
+Issues = "https://github.com/ls-787/rollout-lab/issues"
+
+[project.scripts]
+policyclock = "policyclock:main"
+
+[tool.setuptools]
+py-modules = ["policyclock"]

@@ -14,6 +14,8 @@
 | [Ratioglass](ratioglass/) · [Evidence](ratioglass/BENCHMARK.md) | Compare rollout correction caps by effective sample size, retained support and changes in normalized weight. | 对比重要性权重裁剪与丢弃，找出满足有效样本量及覆盖要求的阈值。 |
 | [Endtrace](endtrace/) · [Evidence](endtrace/BENCHMARK.md) | Compare token-level stop policies and recover training ranges from padded rollouts with tool spans. | 复核多结束符、填充和工具区间对停止边界与训练掩码的影响。 |
 | [Rewardmixer](rewardmixer/) · [Evidence](rewardmixer/BENCHMARK.md) | Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations. | 求出各候选回答可排第一的权重区间，检查归一化顺序与评分缺失造成的变化。 |
+| [Policyclock](policyclock/) · [Evidence](policyclock/BENCHMARK.md) | Replay asynchronous rollout age and separate lag from broadcasts, generation and the finished queue. | 分解权重广播、采样与排队造成的版本滞后，比较等待和丢弃策略。 |
+| [Klpilot](klpilot/) · [Evidence](klpilot/BENCHMARK.md) | Replay KL controllers and identify individual responses that reverse a penalty adjustment. | 复算 KL 惩罚系数路径，定位让控制器调节方向改变的具体回答。 |
 
 ## Run one example · 快速上手
 

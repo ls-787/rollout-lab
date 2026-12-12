@@ -1,0 +1,10 @@
+{
+  "initial":0.1, "target":0.2, "horizon":100,
+  "batches":[
+    {"n_steps":10, "rows":[
+      {"id":"short","policy":[-1],"reference":[-2]},
+      {"id":"medium","policy":[-1,-1],"reference":[-2,-2]},
+      {"id":"long","policy":[-1,-1,-1,-1,-1,-1,-1,-1,-1],"reference":[-1,-1,-1,-1,-1,-1,-1,-1,-1]}
+    ]}
+  ]
+}

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ls787-klpilot"
+version = "0.1.0"
+description = "Replay KL controllers and identify individual responses that reverse a penalty adjustment."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "ls-787"}]
+dependencies = []
+
+[project.urls]
+Source = "https://github.com/ls-787/rollout-lab/tree/main/klpilot"
+Issues = "https://github.com/ls-787/rollout-lab/issues"
+
+[project.scripts]
+klpilot = "klpilot:main"
+
+[tool.setuptools]
+py-modules = ["klpilot"]

@@ -1,0 +1,17 @@
+{
+  "groups": [
+    {"id":"slow","sent":0,"ready":13,"tokens":40},
+    {"id":"a","sent":0,"ready":1,"tokens":10},
+    {"id":"b","sent":0,"ready":1,"tokens":12},
+    {"id":"c","sent":3,"ready":4,"tokens":10},
+    {"id":"d","sent":3,"ready":5,"tokens":15},
+    {"id":"e","sent":10,"ready":14,"tokens":18}
+  ],
+  "batch":2,"train_ticks":3,
+  "policies": {
+    "baseline":{},
+    "expire":{"threshold":2},
+    "barrier":{"threshold":2,"strategy":"wait"},
+    "delayed_broadcast":{"threshold":2,"sync_every":3,"clock":"published"}
+  }
+}

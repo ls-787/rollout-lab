@@ -1,0 +1,33 @@
+{
+  "batches": 72,
+  "capped": {
+    "k1": 8,
+    "k2": 8,
+    "k3": 8
+  },
+  "coefficient_tolerance": 1e-07,
+  "contributions": 92706,
+  "controller_steps": 432,
+  "direction_mismatches": 0,
+  "estimate_tolerance": 1e-05,
+  "final": {
+    "k1": {
+      "sequence": 0.0643491,
+      "token": 0.0829918
+    },
+    "k2": {
+      "sequence": 0.0698951,
+      "token": 0.0898007
+    },
+    "k3": {
+      "sequence": 0.0696656,
+      "token": 0.0869008
+    }
+  },
+  "opposite": {
+    "k1": 55,
+    "k2": 66,
+    "k3": 65
+  },
+  "seed": 501
+}

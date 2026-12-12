@@ -1,0 +1,11 @@
+{
+  "pad": 0,
+  "reference": {"eos":[0, 2], "stops":{"handoff":[8, 9]}, "limit":4, "drop_incomplete":true},
+  "candidate": {"eos":2, "limit":4, "drop_incomplete":true},
+  "rows": [
+    {"id":"turn-1","ids":[7,0,0,0],"length":2,"reported":"stop"},
+    {"id":"turn-2","ids":[5,8,9,0],"length":3,"reported":"stop"},
+    {"id":"turn-3","ids":[3,0,4,2],"length":4,"model":[1,0,1,1],"reported":"stop"},
+    {"id":"turn-4","ids":[3,3,3,3],"reported":"length"}
+  ]
+}

@@ -12,6 +12,8 @@
 | --- | --- | --- |
 | [Grposcope](grposcope/) · [Evidence](grposcope/BENCHMARK.md) | Trace group-relative reward signal through tool masks, truncated completions and missing scores. | 按采样组定位截断、工具掩码和缺失评分造成的信号变化。 |
 | [Ratioglass](ratioglass/) · [Evidence](ratioglass/BENCHMARK.md) | Compare rollout correction caps by effective sample size, retained support and changes in normalized weight. | 对比重要性权重裁剪与丢弃，找出满足有效样本量及覆盖要求的阈值。 |
+| [Endtrace](endtrace/) · [Evidence](endtrace/BENCHMARK.md) | Compare token-level stop policies and recover training ranges from padded rollouts with tool spans. | 复核多结束符、填充和工具区间对停止边界与训练掩码的影响。 |
+| [Rewardmixer](rewardmixer/) · [Evidence](rewardmixer/BENCHMARK.md) | Find exactly where a reward weight changes the winning answer and compare two sparse GRPO aggregations. | 求出各候选回答可排第一的权重区间，检查归一化顺序与评分缺失造成的变化。 |
 
 ## Run one example · 快速上手
 

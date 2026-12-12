@@ -1,0 +1,51 @@
+{
+  "by_config": {
+    "Phi-3.5-mini-instruct": {
+      "candidate_train_tokens": 1259,
+      "changed_reason_with_single_eos": 310,
+      "changed_rows": 310,
+      "false_stops_if_padding_scanned": 106,
+      "gained": 0,
+      "length": 67,
+      "lost": 2442,
+      "open": 106,
+      "reference_train_tokens": 3701,
+      "reported_mismatches": 0,
+      "rows": 640,
+      "stop": 467,
+      "trailing_model_tokens": 4075
+    },
+    "Qwen2.5-0.5B-Instruct": {
+      "candidate_train_tokens": 1651,
+      "changed_reason_with_single_eos": 251,
+      "changed_rows": 251,
+      "false_stops_if_padding_scanned": 120,
+      "gained": 0,
+      "length": 56,
+      "lost": 1976,
+      "open": 120,
+      "reference_train_tokens": 3627,
+      "reported_mismatches": 0,
+      "rows": 640,
+      "stop": 464,
+      "trailing_model_tokens": 3942
+    },
+    "SmolLM2-135M-Instruct": {
+      "candidate_train_tokens": 3680,
+      "changed_reason_with_single_eos": 0,
+      "changed_rows": 0,
+      "false_stops_if_padding_scanned": 113,
+      "gained": 0,
+      "length": 63,
+      "lost": 0,
+      "open": 113,
+      "reference_train_tokens": 3680,
+      "reported_mismatches": 0,
+      "rows": 640,
+      "stop": 464,
+      "trailing_model_tokens": 4008
+    }
+  },
+  "seed": 881,
+  "transformers_disagreements": 0
+}

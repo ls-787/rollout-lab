@@ -1,0 +1,29 @@
+{
+  "advantage_sign_changes": 65,
+  "by_mode": {
+    "normalize_then_sum": {
+      "groups_with_additional_possible_winner": 122,
+      "lp_intervals": 3244,
+      "winning_ranges_under_quarter": 30
+    },
+    "sum_then_normalize": {
+      "groups_with_additional_possible_winner": 110,
+      "lp_intervals": 3244,
+      "winning_ranges_under_quarter": 60
+    }
+  },
+  "coefficients": 6488,
+  "digest": "e3f3281de0cfe9061d178819ffc4d4cbd0104fcf817d73b6ee7331fd56fff3de",
+  "groups": 811,
+  "max_abs_advantage_error": 4.23e-08,
+  "missing": {
+    "helpfulness": 0,
+    "honesty": 20,
+    "instruction_following": 0,
+    "truthfulness": 0
+  },
+  "rows": 3244,
+  "singleton_groups": 0,
+  "unscorable": 0,
+  "winner_set_changes": 72
+}
